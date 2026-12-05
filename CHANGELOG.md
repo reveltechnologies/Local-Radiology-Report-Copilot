@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!--- To add private notes or comments in this changelog that won't show in the rendered release, use markdown comments like this. -->
 
+## [Unreleased]
+
+### Added
+- Phase 1 core (`src/core/`): shared interface types `ReportContext`, `Suggestion`, `Issue`, plus `Span`, `Sentence`, `Section`, `ParsedReport`. Fields holding report text are kept out of `repr()` so they cannot leak into logs.
+- Turkish text normalizer: Unicode NFC, Turkish casing (I -> ı, İ -> i), typography cleanup, and an offset map back to the original text.
+- Section splitter for Klinik Bilgi, Teknik, Bulgular and Sonuç / İzlenim, including headings typed without Turkish letters and reports with missing headings.
+- Sentence splitter that keeps decimals, abbreviations and ordinal numbers intact and drops list markers.
+- Conversion between Python code-point offsets and JavaScript UTF-16 offsets.
+- Synthetic test fixtures (`tests/fixtures/`), a pytest suite, and `pyproject.toml`.
+- `.gitignore` entries for patient data, indexes, model weights and Python build files.
+
 ## [1.0.0] - 2026-10-24
 
 ### Added
