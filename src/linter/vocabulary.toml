@@ -1,0 +1,118 @@
+# Seed vocabulary for the Layer 1 linter.
+#
+# SYNTHETIC STARTING POINT, NOT CLINICALLY REVIEWED. A radiologist should review and
+# extend these lists before the linter is used on real reports.
+#
+# Each entry: an ASCII id, a Turkish display name used in messages, and forms.
+# A form is the start of a word, or of several words ("seminal vezikül"). Common
+# Turkish suffixes are accepted after each word (böbrek -> böbrekte, böbreklerinde).
+# List stem changes as extra forms (böbrek -> böbreğ-inde).
+
+[organs.bobrek]
+name = "böbrek"
+forms = ["böbrek", "böbreğ"]
+
+[organs.karaciger]
+name = "karaciğer"
+forms = ["karaciğer"]
+
+[organs.dalak]
+name = "dalak"
+forms = ["dalak", "dalağ"]
+
+[organs.akciger]
+name = "akciğer"
+forms = ["akciğer"]
+
+[organs.plevra]
+name = "plevra"
+forms = ["plevra", "plevral"]
+
+[organs.safra_kesesi]
+name = "safra kesesi"
+forms = ["safra kese"]
+
+[organs.adrenal]
+name = "adrenal bez"
+forms = ["adrenal", "sürrenal"]
+
+[organs.tiroid]
+name = "tiroid"
+forms = ["tiroid"]
+
+[organs.meme]
+name = "meme"
+forms = ["meme"]
+
+[organs.testis]
+name = "testis"
+forms = ["testis"]
+
+[organs.over]
+name = "over"
+forms = ["over"]
+
+[organs.uterus]
+name = "uterus"
+forms = ["uterus", "uterin"]
+
+[organs.endometrium]
+name = "endometrium"
+forms = ["endometrium", "endometriyum", "endometrial"]
+
+[organs.prostat]
+name = "prostat"
+forms = ["prostat"]
+
+[organs.seminal_vezikul]
+name = "seminal vezikül"
+forms = ["seminal vezikül"]
+
+[findings.kist]
+name = "kist"
+forms = ["kist"]
+
+[findings.tas]
+name = "taş"
+forms = ["taş"]
+
+[findings.nodul]
+name = "nodül"
+forms = ["nodül"]
+
+[findings.kitle]
+name = "kitle"
+forms = ["kitle"]
+
+[findings.lezyon]
+name = "lezyon"
+forms = ["lezyon"]
+
+[findings.kalsifikasyon]
+name = "kalsifikasyon"
+forms = ["kalsifikasyon"]
+
+[findings.efuzyon]
+name = "efüzyon"
+forms = ["efüzyon"]
+
+[findings.hidronefroz]
+name = "hidronefroz"
+forms = ["hidronefroz"]
+
+[findings.sivi]
+name = "serbest sıvı"
+forms = ["serbest sıvı", "sıvı"]
+
+[findings.fraktur]
+name = "fraktür"
+forms = ["fraktür", "kırık"]
+
+[findings.apse]
+name = "apse"
+forms = ["apse"]
+
+# From CLAUDE.md. Ids refer to [organs] above.
+[sex_specific]
+female_only = ["uterus", "over", "endometrium"]
+male_only = ["prostat", "seminal_vezikul"]

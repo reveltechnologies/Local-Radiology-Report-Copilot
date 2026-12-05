@@ -1,0 +1,51 @@
+# Plausibility limits for measurements.
+#
+# PLACEHOLDERS, NOT REVIEWED BY A RADIOLOGIST. They are deliberately wide: they are
+# meant to catch typing and unit slips ("112 cm" for "112 mm"), not abnormal findings.
+# Keep verified = false until a radiologist has reviewed the limit; the warning
+# message says the limit is unverified.
+#
+# Fields
+#   id        unique name
+#   name      Turkish name used in messages
+#   quantity  length (limits in mm), volume (ml) or density (HU)
+#   min, max  at least one
+#   requires  optional: words that must all appear in the same clause. Alternatives
+#             are separated by "|" (stem changes: "dalak|dalağ"). A limit with
+#             `requires` is skipped when the clause also names a finding (a cyst in
+#             the spleen is not the spleen).
+#   verified  true only after review
+#
+# Each measurement is checked against the first matching limit that has `requires`;
+# if none matches, against the first general limit for its quantity.
+
+[[limit]]
+id = "dalak_boyutu"
+name = "dalak boyutu"
+quantity = "length"
+requires = ["dalak|dalağ", "boyut"]
+min = 30
+max = 300
+verified = false
+
+[[limit]]
+id = "uzunluk_genel"
+name = "uzunluk"
+quantity = "length"
+max = 500
+verified = false
+
+[[limit]]
+id = "hacim_genel"
+name = "hacim"
+quantity = "volume"
+max = 5000
+verified = false
+
+[[limit]]
+id = "dansite_genel"
+name = "dansite"
+quantity = "density"
+min = -1100
+max = 4000
+verified = false

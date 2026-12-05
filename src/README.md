@@ -20,7 +20,7 @@ measurements, sides (sağ/sol) or negations from past reports.
 | --- | --- | --- |
 | 1 | Core: normalizer, section and sentence splitter, shared types | Done |
 | 2 | History and template autocomplete | Done |
-| 3 | Layer 1 linter rules | Planned |
+| 3 | Layer 1 linter rules | Done (vocabulary and limits await radiologist review) |
 | 4 | Evaluation with injected errors | Planned |
 | 5 | Model completion (llama.cpp, CPU) | Planned |
 | 6 | Layer 2 semantic check | Planned |
@@ -86,6 +86,35 @@ suggest(text, cursor, context)                # -> Suggestion | None
   side matches any number or side.
 - Only offered when the cursor is at the end of its line and the sentence is unfinished.
 - Speed: about 0.25 ms per call (p95) with 10,000 indexed sentences.
+
+### `linter`
+
+```python
+import linter
+issues = linter.lint(report, ReportContext(patient_sex="F"))   # -> list[Issue], sorted by offset
+```
+
+The linter only flags; it never changes the report. Layer 1 rules (`linter/rules/`):
+
+| rule_id | Flags |
+| --- | --- |
+| `laterality` | Same organ and finding on a different side in Sonuç than in Bulgular (`sağ` vs `sol`, `bilateral`) |
+| `sex_anatomy` | Female patient with prostat or seminal vezikül; male patient with uterus, over or endometrium |
+| `measurement_unit` | A value outside its limit that would fit with mm and cm swapped (`Dalak boyutu 112 cm`) |
+| `measurement_range` | Any other value outside its limit |
+| `negation` | A finding negated in Bulgular (izlenmedi, saptanmadı, yoktur) but asserted in Sonuç |
+
+How it reads a report (`linter/analysis.py`): sentences are split into clauses at `, ; :`
+and before `ancak / fakat / ama`. Organ and finding words match with Turkish suffixes
+(böbrek, böbrekte, böbreğinde). When a clause is ambiguous the rules stay quiet.
+Hedges such as `dışlanamaz` count as neither negation nor assertion.
+
+Configuration, both **placeholders that a radiologist must review**:
+
+- `linter/vocabulary.toml`: organs, findings and the sex-specific organ lists.
+- `linter/limits.toml`: plausibility limits per quantity (length in mm, volume in ml,
+  density in HU), optionally tied to words such as `dalak` + `boyut`. Each limit has
+  `verified = false` until reviewed, and its messages say the limit is unverified.
 
 ## Development
 

@@ -22,6 +22,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Templates with `___` blanks in `autocomplete/templates.toml` (synthetic examples, not clinically reviewed).
 - Suggestions never carry over measurements or sides (shown as `___`), and history suggestions stop before negations.
 - Shared word lists for sides, negations and measurements (`core/lexicon.py`).
+- Phase 3 linter (`src/linter/`): `lint(report, context)` returns `Issue`s and never edits the report.
+- Layer 1 rules: laterality (Bulgular vs Sonuç), sex and anatomy, measurement unit and range, negation contradiction.
+- Clause analysis with Turkish suffix matching for organ and finding words; hedges such as "dışlanamaz" are not treated as negation.
+- Editable configs `linter/vocabulary.toml` and `linter/limits.toml`; all limits are placeholders marked unverified until a radiologist reviews them.
 
 ## [1.0.0] - 2026-10-24
 

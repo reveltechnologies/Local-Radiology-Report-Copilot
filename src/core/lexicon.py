@@ -48,5 +48,24 @@ def is_negation_word(word: str) -> bool:
     return key in _NEGATION_WORDS or _NEGATION_SUFFIX_RE.fullmatch(key) is not None
 
 
+def side_of(word: str) -> frozenset[str] | None:
+    """The side(s) a side word states: {"sağ"}, {"sol"} or both for "bilateral"; else None."""
+    key = word_key(word)
+    if key not in _SIDE_WORDS:
+        return None
+    if key == "bilateral":
+        return frozenset({"sağ", "sol"})
+    return frozenset({"sağ"}) if key.startswith("sag") else frozenset({"sol"})
+
+
+# Inability forms: dışlanamaz, ekarte edilemez ("cannot be excluded"). These hedge;
+# they do not deny a finding, so the linter must not treat them as negations.
+_HEDGE_RE = re.compile(r"\w+[ae]m[ae]z(?:d[iu]r)?")
+
+
+def is_hedge_word(word: str) -> bool:
+    return _HEDGE_RE.fullmatch(word_key(word)) is not None
+
+
 def has_digit(word: str) -> bool:
     return any(ch.isdigit() for ch in word)
