@@ -75,11 +75,17 @@ contradict conclusion). Report precision and recall per rule, and false flags pe
 Runs only if phase 2 finds nothing. Plain continuation with a base model; add
 Fill-in-the-Middle only if mid-text completion is needed. Debounce 250 ms, cancel
 stale requests, about 15 tokens maximum.
-Compare small Qwen, Gemma and Bilge-1B-base models: acceptance on held-out text,
-latency, RAM. Check each license. Ask before downloading weights.
+Models (candidates and license status in `src/autocomplete/models.toml`):
+- First choice: Qwen3.5-2B-Base (Apache-2.0). Keep it fine-tunable (LoRA on the official weights).
+- Challenger: Gemma 4 E2B (Apache 2.0).
+- Optional Turkish-first candidates: Kumru-2B-Base (VNGRS), Bilge-1B-base (TÜBİTAK,
+  release planned 2026-12-11).
+Compare them on acceptance on held-out text, latency and RAM. Check each license
+before use. Ask before downloading weights.
 
 ### Phase 6: Layer 2 semantic check
 Runs on sentence completion or finalization, never per keystroke.
+Model: Gemma 4 E4B, instruct version (-it), Apache 2.0.
 Give a small instruct model one Bulgular/Sonuç pair and ask a yes/no contradiction
 question with constrained JSON output. Discard quotes not found in the report.
 Compare against phase 4 data. Keep it off by default if false flags are too high.
