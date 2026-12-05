@@ -19,7 +19,7 @@ measurements, sides (sağ/sol) or negations from past reports.
 | Phase | Scope | State |
 | --- | --- | --- |
 | 1 | Core: normalizer, section and sentence splitter, shared types | Done |
-| 2 | History and template autocomplete | Planned |
+| 2 | History and template autocomplete | Done |
 | 3 | Layer 1 linter rules | Planned |
 | 4 | Evaluation with injected errors | Planned |
 | 5 | Model completion (llama.cpp, CPU) | Planned |
@@ -39,7 +39,7 @@ Offsets are character (code point) positions in the original, un-normalized repo
 
 ```
 core/          normalizer, section and sentence splitter, shared types
-autocomplete/  phrase index, templates, model fallback   (phase 2)
+autocomplete/  phrase index, templates, model fallback   (phase 2; model in phase 5)
 linter/        rules/, semantic/                          (phase 3, 6)
 ```
 
@@ -57,7 +57,35 @@ linter/        rules/, semantic/                          (phase 3, 6)
   breaks. It keeps decimals (`2,5 cm`), abbreviations (`Dr.`, `yak.`) and ordinals
   (`3. lomber`) intact and drops list markers (`1.`, `-`, `•`).
 
+- `lexicon`: shared word tests `is_side_word`, `is_negation_word` and `has_digit`. They
+  match whole words only (`sol` is not `solid`) and are reused by the linter.
+
 Types that carry report text keep it out of `repr()`, so it cannot leak into logs.
+
+### `autocomplete`
+
+```python
+from autocomplete import Autocompleter, HistoryIndex, configure, load_templates, suggest
+
+history = HistoryIndex()                      # sentences must be seen twice to be suggested
+history.add_report(report_text, ReportContext(modality="BT", body_part="abdomen"))
+configure(Autocompleter(templates=load_templates(), history=history))
+suggest(text, cursor, context)                # -> Suggestion | None
+```
+
+- **Templates** (`autocomplete/templates.toml`): sentences with `___` blanks, optionally
+  limited to a modality, body part or section. They trigger after 2 typed words and are
+  tried first. The bundled ones are synthetic examples, not clinically reviewed.
+- **History**: the most frequent past sentence that starts like the one being typed,
+  after 3 words. Same section preferred; modality and body part must match when both
+  are known.
+- **Safety:** numbers and sides (sağ, sol, bilateral and their case forms) become `___`
+  in every suggestion; a history suggestion stops before a negation the user has not typed
+  (izlenmedi, saptanmadı, yoktur, ...); a number or side being typed is never completed.
+- Matching ignores case and Turkish letters (`dogal` matches `doğal`), and a typed number or
+  side matches any number or side.
+- Only offered when the cursor is at the end of its line and the sentence is unfinished.
+- Speed: about 0.25 ms per call (p95) with 10,000 indexed sentences.
 
 ## Development
 

@@ -17,6 +17,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Conversion between Python code-point offsets and JavaScript UTF-16 offsets.
 - Synthetic test fixtures (`tests/fixtures/`), a pytest suite, and `pyproject.toml`.
 - `.gitignore` entries for patient data, indexes, model weights and Python build files.
+- Phase 2 autocomplete (`src/autocomplete/`): `suggest(text, cursor, context)` with template suggestions first, then history suggestions.
+- Sentence history index by modality, body part and section, with prefix matching after 3 words; about 0.25 ms per call on 10,000 sentences.
+- Templates with `___` blanks in `autocomplete/templates.toml` (synthetic examples, not clinically reviewed).
+- Suggestions never carry over measurements or sides (shown as `___`), and history suggestions stop before negations.
+- Shared word lists for sides, negations and measurements (`core/lexicon.py`).
 
 ## [1.0.0] - 2026-10-24
 

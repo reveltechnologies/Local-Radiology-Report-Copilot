@@ -31,16 +31,20 @@ _HEADING_RE = re.compile(
 )
 
 
-def parse_report(text: str) -> ParsedReport:
+def find_headings(text: str) -> list[tuple[SectionKind, Span]]:
+    """All section headings in document order, with spans in original offsets."""
     norm = normalize(text)
     folded = ascii_fold(norm.text)
-
     headings: list[tuple[SectionKind, Span]] = []
     for m in _HEADING_RE.finditer(folded):
         index = next(i for i in range(len(_HEADINGS)) if m.group(f"h{i}") is not None)
         start, end = norm.to_original(m.start("heading"), m.end("heading"))
         headings.append((_HEADINGS[index][1], Span(start, end)))
+    return headings
 
+
+def parse_report(text: str) -> ParsedReport:
+    headings = find_headings(text)
     sections: list[Section] = []
     first_heading = headings[0][1].start if headings else len(text)
     preamble = _trim(text, 0, first_heading)

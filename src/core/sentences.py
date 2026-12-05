@@ -78,6 +78,24 @@ def _split_line(text: str, start: int, end: int, out: list[Sentence]) -> None:
     _emit(text, cur, end, out)
 
 
+_FINAL_RE = re.compile(r"[.!?…]+[" + re.escape(_CLOSERS) + r"]*$")
+
+
+def is_sentence_complete(sentence: str) -> bool:
+    """True if the sentence ends with a terminator that is not an abbreviation or ordinal dot.
+
+    "Kist izlendi." is complete; "Lezyon yak." and "3." may still continue.
+    """
+    sentence = sentence.rstrip()
+    m = _FINAL_RE.search(sentence)
+    if not m:
+        return False
+    if m.group().rstrip(_CLOSERS) != ".":
+        return True
+    word = _word_before(sentence, m.start())
+    return not (_normalize_word(word) in ABBREVIATIONS or word.isdigit())
+
+
 def _is_boundary(text: str, punct_start: int, match: str, next_char: int) -> bool:
     if match.rstrip(_CLOSERS) != ".":
         return True

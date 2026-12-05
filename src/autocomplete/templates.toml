@@ -1,0 +1,33 @@
+# Example report templates for Tab autocompletion.
+#
+# These are synthetic placeholders written to exercise the code. They have NOT been
+# reviewed by a radiologist: replace them with templates the team approves.
+#
+# Fields: text (required), modality, body_part, section (klinik_bilgi, teknik,
+# bulgular, sonuc). "___" marks a blank for the radiologist to fill in.
+
+[[template]]
+text = "Kontrastsız ve IV kontrastlı abdomen BT incelemesi yapıldı."
+modality = "BT"
+body_part = "abdomen"
+section = "teknik"
+
+[[template]]
+text = "Karaciğer boyutu normal olup parankim dansitesi homojendir."
+modality = "BT"
+body_part = "abdomen"
+section = "bulgular"
+
+[[template]]
+text = "Dalak boyutu ___ cm olarak ölçüldü."
+section = "bulgular"
+
+[[template]]
+text = "___ böbrekte ___ cm çaplı basit kist izlendi."
+section = "bulgular"
+
+[[template]]
+text = "Batın içi serbest sıvı izlenmedi."
+modality = "BT"
+body_part = "abdomen"
+section = "bulgular"
