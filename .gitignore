@@ -15,3 +15,27 @@ desktop.ini
 .env
 .env.local
 *.log
+
+# Patient data, indexes built from it, and model weights: never commit these.
+# Synthetic test fixtures live in tests/fixtures/ instead.
+data/
+models/
+*.gguf
+*.safetensors
+*.bin
+*.pt
+*.onnx
+*.sqlite
+*.sqlite3
+*.db
+*.index
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+build/
+dist/

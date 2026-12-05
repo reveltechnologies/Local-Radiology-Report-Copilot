@@ -1,0 +1,14 @@
+[project]
+name = "local-radiology-report-copilot"
+version = "0.0.0"
+description = "Local Tab autocompletion and error linting for Turkish radiology reports."
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+addopts = "-ra"
