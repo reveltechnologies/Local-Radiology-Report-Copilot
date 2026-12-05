@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Clause analysis with Turkish suffix matching for organ and finding words; hedges such as "dışlanamaz" are not treated as negation.
 - Editable configs `linter/vocabulary.toml` and `linter/limits.toml`; all limits are placeholders marked unverified until a radiologist reviews them.
 - Phase 4 evaluation (`eval/`, run with `python -m eval`): synthetic report generator, error injection (swap side, drop negation, change unit, contradict conclusion, swap sex), and per-rule precision, recall and false flags per clean report.
+- Phase 5 skeleton: model registry (`autocomplete/models.toml`) with license status per candidate, optional llama.cpp backend that loads local GGUF files only, and a model fallback in `suggest()` whose output passes the same safety rules as history suggestions. No model is installed yet.
 
 ## [1.0.0] - 2026-10-24
 

@@ -22,7 +22,7 @@ measurements, sides (sağ/sol) or negations from past reports.
 | 2 | History and template autocomplete | Done |
 | 3 | Layer 1 linter rules | Done (vocabulary and limits await radiologist review) |
 | 4 | Evaluation with injected errors | Done (synthetic data only) |
-| 5 | Model completion (llama.cpp, CPU) | Planned |
+| 5 | Model completion (llama.cpp, CPU) | In progress: loading and fallback skeleton done; no model installed yet |
 | 6 | Layer 2 semantic check | Planned |
 
 The editor is maintained separately by a teammate and calls this code through:
@@ -86,6 +86,30 @@ suggest(text, cursor, context)                # -> Suggestion | None
   side matches any number or side.
 - Only offered when the cursor is at the end of its line and the sentence is unfinished.
 - Speed: about 0.25 ms per call (p95) with 10,000 indexed sentences.
+
+#### Model fallback (phase 5, in progress)
+
+Used only when templates and history find nothing. Not active until a model is
+installed and approved.
+
+```python
+from autocomplete import Autocompleter, ModelCompleter, load_model, load_templates
+
+model = load_model("qwen3.5-2b-base")          # reads models/qwen3.5-2b-base-q4_k_m.gguf
+configure(Autocompleter(templates=load_templates(), history=history, model=ModelCompleter(model)))
+```
+
+- `autocomplete/models.toml` lists the candidate models (Qwen3.5-2B-Base, Kumru-2B-Base,
+  Bilge-1B-base, Qwen3.5-0.8B-Base, Gemma 4 E2B) with their license status. `load_model`
+  refuses a model whose license has not been checked.
+- Weights go in the gitignored `models/` folder at the repository root; nothing is downloaded
+  at runtime. `llama-cpp-python` is optional and only imported when a model is loaded.
+- Model output passes the same safety rules as history: numbers and sides become `___`, it
+  stops before a negation and at the end of the sentence, and a side, number or negation in
+  the word being typed is never completed. At most 15 tokens, greedy decoding, llama.cpp
+  logging off.
+- Still to do: 250 ms debounce and cancelling stale requests, the model comparison
+  (acceptance, latency, RAM), and installing the models.
 
 ### `linter`
 

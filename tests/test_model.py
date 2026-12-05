@@ -1,0 +1,123 @@
+"""Tests for the model registry and the llama.cpp backend, without real weights.
+
+A fake `llama_cpp` module stands in for llama-cpp-python, which is not installed.
+"""
+
+import sys
+import types
+from pathlib import Path
+
+import pytest
+
+from autocomplete.model import (
+    DEFAULT_REGISTRY,
+    LlamaCppModel,
+    ModelUnavailable,
+    load_model,
+    load_registry,
+)
+
+
+class FakeLlama:
+    instances: list["FakeLlama"] = []
+
+    def __init__(self, **kwargs):
+        self.kwargs = kwargs
+        self.calls: list[dict] = []
+        FakeLlama.instances.append(self)
+
+    def create_completion(self, prompt, **kwargs):
+        self.calls.append({"prompt": prompt, **kwargs})
+        return {"choices": [{"text": " görünümdedir."}]}
+
+
+@pytest.fixture
+def fake_llama_cpp(monkeypatch):
+    module = types.ModuleType("llama_cpp")
+    module.Llama = FakeLlama
+    monkeypatch.setitem(sys.modules, "llama_cpp", module)
+    FakeLlama.instances.clear()
+    return module
+
+
+@pytest.fixture
+def gguf(tmp_path: Path) -> Path:
+    path = tmp_path / "test.gguf"
+    path.write_bytes(b"GGUF")
+    return path
+
+
+# --- registry -------------------------------------------------------------------
+
+def test_default_registry_lists_the_candidates() -> None:
+    registry = load_registry(DEFAULT_REGISTRY)
+    assert "qwen3.5-2b-base" in registry
+    qwen = registry["qwen3.5-2b-base"]
+    assert qwen.license == "Apache-2.0"
+    assert qwen.license_checked
+    assert qwen.file.endswith(".gguf")
+    # Licenses not yet read must not be marked as checked.
+    assert not registry["bilge-1b-base"].license_checked
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        '[[model]]\nid = "x"\n',  # missing fields
+        '[[model]]\nid = "x"\nname = "X"\nsource = "s"\nfile = "x.bin"\nlicense = "MIT"\nlicense_checked = true\n',  # not gguf
+        '[[model]]\nid = "x"\nname = "X"\nsource = "s"\nfile = "../x.gguf"\nlicense = "MIT"\nlicense_checked = true\n',  # escapes folder
+        '[[model]]\nid = "x"\nname = "X"\nsource = "s"\nfile = "x.gguf"\nlicense = "MIT"\nlicense_checked = "yes"\n',  # wrong type
+        '[[model]]\nid = "x"\nname = "X"\nsource = "s"\nfile = "x.gguf"\nlicense = "MIT"\nlicense_checked = true\ncolour = 1\n',  # unknown key
+    ],
+)
+def test_invalid_registry_is_rejected(tmp_path: Path, content: str) -> None:
+    path = tmp_path / "models.toml"
+    path.write_text(content, encoding="utf-8")
+    with pytest.raises(ValueError):
+        load_registry(path)
+
+
+# --- loading --------------------------------------------------------------------
+
+def test_load_model_refuses_an_unchecked_license(tmp_path: Path) -> None:
+    with pytest.raises(ModelUnavailable, match="license"):
+        load_model("bilge-1b-base", models_dir=tmp_path)
+
+
+def test_load_model_unknown_id(tmp_path: Path) -> None:
+    with pytest.raises(KeyError):
+        load_model("no-such-model", models_dir=tmp_path)
+
+
+def test_load_model_missing_weights(tmp_path: Path, fake_llama_cpp) -> None:
+    with pytest.raises(ModelUnavailable, match="not found"):
+        load_model("qwen3.5-2b-base", models_dir=tmp_path)
+
+
+def test_load_model_without_llama_cpp(monkeypatch, gguf: Path) -> None:
+    monkeypatch.setitem(sys.modules, "llama_cpp", None)  # makes the import fail
+    with pytest.raises(ModelUnavailable, match="llama-cpp-python"):
+        LlamaCppModel(gguf)
+
+
+def test_load_model_from_registry(tmp_path: Path, fake_llama_cpp) -> None:
+    registry = load_registry(DEFAULT_REGISTRY)
+    (tmp_path / registry["qwen3.5-2b-base"].file).write_bytes(b"GGUF")
+    model = load_model("qwen3.5-2b-base", models_dir=tmp_path)
+    assert isinstance(model, LlamaCppModel)
+
+
+def test_llama_cpp_backend_settings(gguf: Path, fake_llama_cpp) -> None:
+    model = LlamaCppModel(gguf, n_ctx=1024, n_threads=4)
+    (llm,) = FakeLlama.instances
+    assert llm.kwargs["model_path"] == str(gguf)
+    assert llm.kwargs["n_ctx"] == 1024
+    assert llm.kwargs["n_threads"] == 4
+    assert llm.kwargs["verbose"] is False  # llama.cpp logging could otherwise echo text
+
+    assert model.complete("Safra kesesi doğal", max_tokens=15, stop=("\n",)) == " görünümdedir."
+    (call,) = llm.calls
+    assert call["prompt"] == "Safra kesesi doğal"
+    assert call["max_tokens"] == 15
+    assert call["stop"] == ["\n"]
+    assert call["temperature"] == 0.0  # deterministic suggestions

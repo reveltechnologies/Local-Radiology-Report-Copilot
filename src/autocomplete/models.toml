@@ -1,0 +1,57 @@
+# Candidate models for the autocomplete fallback (phase 5).
+#
+# Weights are NEVER stored in the repository. After approval, download the GGUF file
+# into the gitignored models/ folder at the repository root, under the name in `file`.
+#
+# license_checked = true only after someone has read the license on the model's page.
+# load_model() refuses a model whose license has not been checked.
+#
+# Fields: id, name, source (where the weights come from), file (GGUF file name in
+# models/), license, license_checked, notes (optional).
+
+[[model]]
+id = "qwen3.5-2b-base"
+name = "Qwen3.5-2B-Base"
+source = "https://huggingface.co/Qwen/Qwen3.5-2B-Base"
+file = "qwen3.5-2b-base-q4_k_m.gguf"
+license = "Apache-2.0"
+license_checked = true
+notes = """First choice. Pretrained-only base model, intended for fine-tuning. Hybrid architecture \
+(Gated DeltaNet + attention) with a vision encoder that is not needed here: check that the installed \
+llama-cpp-python supports it. No official GGUF: convert the official weights ourselves."""
+
+[[model]]
+id = "kumru-2b-base"
+name = "Kumru-2B-Base"
+source = "https://huggingface.co/vngrs-ai/Kumru-2B-Base"
+file = "kumru-2b-base-q4_k_m.gguf"
+license = "unconfirmed (the instruct model is Apache-2.0)"
+license_checked = false
+notes = "Turkish-first model from VNGRS with a Turkish tokenizer."
+
+[[model]]
+id = "bilge-1b-base"
+name = "Bilge-1B-base"
+source = "https://bilge.gov.tr/en/acik-modellerimiz/"
+file = "bilge-1b-base-q4_k_m.gguf"
+license = "Bilge Community License (Apache-2.0 with extra terms)"
+license_checked = false
+notes = "TÜBİTAK BİLGEM, Turkish-first, Llama architecture. Public release planned for 2026-12-11."
+
+[[model]]
+id = "qwen3.5-0.8b-base"
+name = "Qwen3.5-0.8B-Base"
+source = "https://huggingface.co/Qwen/Qwen3.5-0.8B-Base"
+file = "qwen3.5-0.8b-base-q4_k_m.gguf"
+license = "Apache-2.0 (family; not yet read on this model's page)"
+license_checked = false
+notes = "Optional speed baseline if the 2B model is too slow on the target CPU."
+
+[[model]]
+id = "gemma-4-e2b"
+name = "Gemma 4 E2B"
+source = "https://huggingface.co/google"
+file = "gemma-4-e2b-q4_k_m.gguf"
+license = "Apache 2.0 (as reported; not yet read)"
+license_checked = false
+notes = "Optional challenger. 2.3B effective, 5.1B parameters with embeddings: more RAM than the name suggests."

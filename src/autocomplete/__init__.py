@@ -8,11 +8,22 @@ default with the bundled templates and no history is used.
 from __future__ import annotations
 
 from autocomplete.history import HistoryIndex
+from autocomplete.model import ModelUnavailable, load_model
+from autocomplete.model_fallback import ModelCompleter
 from autocomplete.suggest import Autocompleter
 from autocomplete.templates import load_templates
 from core.types import ReportContext, Suggestion
 
-__all__ = ["Autocompleter", "HistoryIndex", "configure", "load_templates", "suggest"]
+__all__ = [
+    "Autocompleter",
+    "HistoryIndex",
+    "ModelCompleter",
+    "ModelUnavailable",
+    "configure",
+    "load_model",
+    "load_templates",
+    "suggest",
+]
 
 _engine: Autocompleter | None = None
 

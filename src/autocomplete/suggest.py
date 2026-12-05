@@ -1,13 +1,14 @@
 """suggest(): ghost text for the sentence being typed.
 
-Order: templates, then history. Phase 5 will add a model fallback for when both
-find nothing. A suggestion is offered only when the cursor is at the end of its line
-(no mid-line completion yet) and the current sentence is not finished.
+Order: templates, then history, then (optional) a local model when both find nothing.
+A suggestion is offered only when the cursor is at the end of its line (no mid-line
+completion yet) and the current sentence is not finished.
 """
 
 from __future__ import annotations
 
 from autocomplete.history import HistoryIndex
+from autocomplete.model_fallback import ModelCompleter
 from autocomplete.phrases import PhraseIndex, Query, is_masked, plain_key, token_key, tokenize
 from core.sections import find_headings
 from core.sentences import is_sentence_complete, split_sentences
@@ -15,9 +16,15 @@ from core.types import ReportContext, Suggestion
 
 
 class Autocompleter:
-    def __init__(self, templates: PhraseIndex | None = None, history: HistoryIndex | None = None):
+    def __init__(
+        self,
+        templates: PhraseIndex | None = None,
+        history: HistoryIndex | None = None,
+        model: ModelCompleter | None = None,
+    ):
         self.templates = templates
         self.history = history
+        self.model = model
 
     def suggest(self, text: str, cursor: int, context: ReportContext) -> Suggestion | None:
         if not 0 <= cursor <= len(text):
@@ -36,6 +43,10 @@ class Autocompleter:
             completion = self.history.complete(query, context)
             if completion:
                 return Suggestion(text=completion, source="history")
+        if self.model is not None and query.word_count >= self.model.min_words:
+            completion = self.model.complete(text, cursor)
+            if completion:
+                return Suggestion(text=completion, source="model")
         return None
 
 
