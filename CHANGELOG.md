@@ -26,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Layer 1 rules: laterality (Bulgular vs Sonuç), sex and anatomy, measurement unit and range, negation contradiction.
 - Clause analysis with Turkish suffix matching for organ and finding words; hedges such as "dışlanamaz" are not treated as negation.
 - Editable configs `linter/vocabulary.toml` and `linter/limits.toml`; all limits are placeholders marked unverified until a radiologist reviews them.
+- Phase 4 evaluation (`eval/`, run with `python -m eval`): synthetic report generator, error injection (swap side, drop negation, change unit, contradict conclusion, swap sex), and per-rule precision, recall and false flags per clean report.
 
 ## [1.0.0] - 2026-10-24
 

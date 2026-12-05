@@ -21,7 +21,7 @@ measurements, sides (sağ/sol) or negations from past reports.
 | 1 | Core: normalizer, section and sentence splitter, shared types | Done |
 | 2 | History and template autocomplete | Done |
 | 3 | Layer 1 linter rules | Done (vocabulary and limits await radiologist review) |
-| 4 | Evaluation with injected errors | Planned |
+| 4 | Evaluation with injected errors | Done (synthetic data only) |
 | 5 | Model completion (llama.cpp, CPU) | Planned |
 | 6 | Layer 2 semantic check | Planned |
 
@@ -115,6 +115,36 @@ Configuration, both **placeholders that a radiologist must review**:
 - `linter/limits.toml`: plausibility limits per quantity (length in mm, volume in ml,
   density in HU), optionally tied to words such as `dalak` + `boyut`. Each limit has
   `verified = false` until reviewed, and its messages say the limit is unverified.
+
+## Evaluation (`eval/`, at the repository root)
+
+```bash
+python -m eval --reports 500 --seed 0
+```
+
+1. `eval/generate.py` writes correct synthetic reports (abdomen and thorax CT style) and
+   records, while writing, where each kind of error could go.
+2. `eval/inject.py` makes one copy per error: `swap_side` (Sonuç sağ↔sol), `drop_negation`
+   (Sonuç "izlenmedi" → "izlendi"), `change_unit` (mm↔cm), `contradict_conclusion` (Sonuç
+   asserts what Bulgular negates) and `swap_sex` (patient sex flipped).
+3. `eval/metrics.py` runs the linter and reports, per rule, recall, precision and false
+   flags per clean report. A flag counts as correct when its rule matches and its span
+   overlaps the injected error.
+
+Results on 500 reports (seed 0), Layer 1:
+
+| Rule | Recall | Precision | False flags per clean report |
+| --- | --- | --- | --- |
+| laterality | 100% | 100% | 0.00 |
+| negation | 100% | 100% | 0.00 |
+| measurement | 34% | 100% | 0.00 |
+| sex_anatomy | 100% | 100% | 0.00 |
+
+These numbers are optimistic: the generator and the linter use the same kind of
+synthetic sentences. They guard against regressions and compare versions; they do not
+measure accuracy on real reports. Measurement recall is low by design: the placeholder
+limits are wide, so a lesion of 25 mm written as 25 cm still looks plausible. Only the
+spleen, which has its own limit, is caught.
 
 ## Development
 
