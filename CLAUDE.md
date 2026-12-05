@@ -1,0 +1,90 @@
+# CLAUDE.md
+
+## Project
+Local editor for **Turkish** radiology reports, built by two people.
+Our scope: (1) Tab autocompletion with ghost text, (2) two-layer error linter.
+The editor and other parts may belong to the teammate. Do not build or change them without asking.
+
+## Hard rules
+- Everything runs locally. No cloud APIs, telemetry, or network calls at runtime.
+- Never commit real patient data, indexes built from it, or model weights. Add them to `.gitignore`.
+- Use only anonymized or synthetic reports. Test fixtures must be synthetic.
+- Never log report text.
+- The linter only flags. It never edits the report.
+- Autocomplete never fills in measurements, sides (sağ/sol), or negations from past reports.
+- UI messages and report text are in Turkish. Code, comments and docs are in English.
+
+## Stack (defaults; ask before changing)
+- Python 3.11+, pytest, type hints
+- SQLite or an in-memory trie for the phrase index
+- llama.cpp (`llama-cpp-python`) with 4-bit GGUF models
+- Target hardware is not decided yet: assume CPU only, and keep the model optional
+
+## Layout
+    src/core/          normalizer, section and sentence splitter, shared types
+    src/autocomplete/  phrase index, templates, model fallback
+    src/linter/        rules/, semantic/
+    tests/
+    eval/              error injection, metrics
+    data/              gitignored; synthetic fixtures live in tests/fixtures/
+
+## Interface contract (agree with teammate before changing)
+    suggest(text: str, cursor: int, context: ReportContext) -> Suggestion | None
+    lint(report: str, context: ReportContext) -> list[Issue]
+
+    ReportContext: patient_sex ("F" | "M" | None), modality, body_part
+    Suggestion:    text, source ("template" | "history" | "model")
+    Issue:         start, end, message, severity, rule_id
+
+Offsets are character positions in the original, un-normalized text.
+Confirm how the editor counts them (JavaScript uses UTF-16 units).
+
+## Turkish text
+- Casing: `s.replace("I", "ı").replace("İ", "i").lower()`. Never plain `lower()`.
+- Normalize to Unicode NFC. Keep a map back to original offsets.
+- Words take suffixes and stems change: böbrek -> böbreğinde.
+- Match on word boundaries: `sol` must not match `solid` or `solunum`.
+- Decimal comma (2,5 cm). Do not split sentences on decimals or abbreviations.
+- Sections: Klinik Bilgi, Teknik, Bulgular, Sonuç / İzlenim.
+
+## Plan
+Work one phase at a time. Write tests first. Stop after each phase and report results.
+
+### Phase 1: Core
+Normalizer with offset map, section and sentence splitter, shared types, synthetic fixtures.
+Done when: tests cover İ/ı, decimals, abbreviations, missing headings.
+
+### Phase 2: History and template autocomplete
+Sentence frequency index by modality and body part. Prefix match after 3 words.
+Templates with `___` blanks.
+Done when: `suggest` takes under 20 ms on 10,000 sentences.
+
+### Phase 3: Layer 1 rules
+- Laterality: compare the same organ AND finding between Bulgular and Sonuç
+- Sex and anatomy: F with prostat, seminal vezikül; M with uterus, over, endometrium
+- Measurements: unit and range checks, limits kept in a config file
+- Negation: finding negated in Bulgular (izlenmedi, saptanmadı, yoktur) but asserted in Sonuç
+Done when: each rule has positive and negative tests. Mark medical limits as
+unverified until a radiologist reviews them.
+
+### Phase 4: Evaluation
+Inject errors into correct synthetic reports (swap side, drop negation, change unit,
+contradict conclusion). Report precision and recall per rule, and false flags per clean report.
+
+### Phase 5: Model completion
+Runs only if phase 2 finds nothing. Plain continuation with a base model; add
+Fill-in-the-Middle only if mid-text completion is needed. Debounce 250 ms, cancel
+stale requests, about 15 tokens maximum.
+Compare small Qwen, Gemma and Bilge-1B-base models: acceptance on held-out text,
+latency, RAM. Check each license. Ask before downloading weights.
+
+### Phase 6: Layer 2 semantic check
+Runs on sentence completion or finalization, never per keystroke.
+Give a small instruct model one Bulgular/Sonuç pair and ask a yes/no contradiction
+question with constrained JSON output. Discard quotes not found in the report.
+Compare against phase 4 data. Keep it off by default if false flags are too high.
+
+## Working style
+- Keep changes small and run `pytest` before saying a task is done.
+- Do not invent medical rules or thresholds; list open questions instead.
+- Ask before adding heavy dependencies.
