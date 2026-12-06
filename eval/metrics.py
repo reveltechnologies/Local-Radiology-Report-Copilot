@@ -2,7 +2,11 @@
 
 - A flag is a true positive when its rule group matches the injected error and its
   span overlaps an expected span; any other flag is a false positive.
-- Recall counts expected spans that at least one flag of the right rule overlaps.
+- Errors of the "semantic" group (reworded contradictions) have no rule of their own:
+  a flag of any rule that overlaps them counts.
+- `any_rule=True` lets any flag count for any error. It scores a single checker, such
+  as Layer 2, on every error type.
+- Recall counts expected spans that at least one accepted flag overlaps.
 - Every flag on a clean report is a false flag.
 """
 
@@ -16,7 +20,7 @@ from core.types import Issue, ReportContext
 from eval.generate import SyntheticReport
 from eval.inject import KINDS, apply_injection
 
-RULES = ("laterality", "negation", "measurement", "sex_anatomy")
+RULES = ("laterality", "negation", "measurement", "sex_anatomy", "semantic")
 
 
 class _Linter(Protocol):
@@ -24,7 +28,10 @@ class _Linter(Protocol):
 
 
 def rule_group(rule_id: str) -> str:
-    return "measurement" if rule_id.startswith("measurement_") else rule_id
+    for group in ("measurement", "semantic"):
+        if rule_id.startswith(group + "_"):
+            return group
+    return rule_id
 
 
 def _overlaps(issue: Issue, span: tuple[int, int]) -> bool:
@@ -41,18 +48,22 @@ class Results:
     false_flags: Counter[str] = field(default_factory=Counter)
     clean_flags: Counter[str] = field(default_factory=Counter)
     clean_reports: int = 0
+    any_rule: bool = False
+
+    def _accepts(self, issue: Issue, rule: str) -> bool:
+        return self.any_rule or rule == "semantic" or rule_group(issue.rule_id) == rule
 
     def add_case(self, kind: str, rule: str, expected: Iterable[tuple[int, int]], issues: list[Issue]) -> None:
         spans = list(expected)
         for span in spans:
-            hit = any(rule_group(i.rule_id) == rule and _overlaps(i, span) for i in issues)
+            hit = any(self._accepts(i, rule) and _overlaps(i, span) for i in issues)
             self.expected[rule] += 1
             self.expected_by_kind[kind] += 1
             self.found[rule] += hit
             self.found_by_kind[kind] += hit
         for issue in issues:
             group = rule_group(issue.rule_id)
-            if group == rule and any(_overlaps(issue, s) for s in spans):
+            if self._accepts(issue, rule) and any(_overlaps(issue, s) for s in spans):
                 self.true_flags[group] += 1
             else:
                 self.false_flags[group] += 1
@@ -92,7 +103,7 @@ class Results:
                 f"{flags:>8}{_pct(self.precision(rule)):>11}{self.false_flags_per_clean_report(rule):>13.2f}"
             )
         lines += ["", f"{'Error type':<24}{'Errors':>8}{'Found':>8}{'Recall':>8}"]
-        for kind in KINDS:
+        for kind in (k for k in KINDS if self.expected_by_kind[k]):
             lines.append(
                 f"{kind:<24}{self.expected_by_kind[kind]:>8}{self.found_by_kind[kind]:>8}"
                 f"{_pct(self.recall_by_kind(kind)):>8}"
@@ -109,11 +120,21 @@ def _pct(value: float | None) -> str:
     return "-" if value is None else f"{value:.0%}"
 
 
-def evaluate(reports: list[SyntheticReport], linter: _Linter) -> Results:
-    results = Results()
+def evaluate(
+    reports: list[SyntheticReport],
+    linter: _Linter,
+    *,
+    kinds: Iterable[str] | None = None,
+    any_rule: bool = False,
+) -> Results:
+    """Lint every clean report and every injected copy. `kinds` limits the error types."""
+    wanted = set(KINDS if kinds is None else kinds)
+    results = Results(any_rule=any_rule)
     for report in reports:
         results.add_clean(linter.lint(report.text, report.context))
         for injection in report.injections:
+            if injection.kind not in wanted:
+                continue
             text, context = apply_injection(report, injection)
             results.add_case(injection.kind, injection.rule, injection.expected, linter.lint(text, context))
     return results

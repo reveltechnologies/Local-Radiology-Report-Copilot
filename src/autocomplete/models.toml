@@ -1,4 +1,5 @@
-# Candidate models for the autocomplete fallback (phase 5).
+# Local models: candidates for the autocomplete fallback (phase 5, base models) and the
+# Layer 2 semantic check (phase 6, instruct models).
 #
 # Weights are NEVER stored in the repository. After approval, download the GGUF file
 # into the gitignored models/ folder at the repository root, under the name in `file`.
@@ -21,6 +22,20 @@ notes = """First choice. Pretrained-only base model, intended for fine-tuning. H
 No official GGUF. Current file: mradermacher/Qwen3.5-2B-Base-GGUF, Qwen3.5-2B-Base.Q4_K_M.gguf \
 (1.2 GB), SHA-256 1c42c644e4018f02ddf736e08426aa4597ba76f9de2aa649ef4cd669231743d3. \
 For fine-tuning, start from the official weights instead."""
+
+[[model]]
+id = "qwen3.5-2b"
+name = "Qwen3.5-2B (instruct)"
+source = "https://huggingface.co/Qwen/Qwen3.5-2B"
+file = "qwen3.5-2b-q4_k_m.gguf"
+license = "Apache-2.0"
+license_checked = true
+notes = """Layer 2 semantic check (phase 6). Post-trained (instruct) version of the model \
+above; same architecture. Thinking is turned off in the prompt (empty <think> block). \
+License read in the repository's LICENSE file on 2026-12-07. Current file: \
+mradermacher/Qwen3.5-2B-GGUF, Qwen3.5-2B.Q4_K_M.gguf (1.2 GB), SHA-256 \
+d772079a853f3494be962e1bde20b4dbf1454c89d1da4c686cf701de19fc73f1. \
+Fallbacks if it is too weak: Qwen3.5-4B, then Gemma 4 E4B-it."""
 
 [[model]]
 id = "kumru-2b-base"

@@ -27,20 +27,28 @@ LATERAL = [
 ]
 
 # Findings negated in Bulgular. "son" repeats the negation in Sonuç; "contra" asserts it.
+# "reword" asserts it in other words (a synonym, a medical term or another spelling), so
+# that the Layer 1 rules, which match the finding's own word, cannot see it. Synthetic
+# test sentences, not reviewed by a radiologist.
 NEGATED = [
     {"bul": "Batın içi {finding} {neg}.", "finding": "serbest sıvı",
      "son": "{finding} izlenmedi.", "son_finding": "Serbest sıvı",
-     "contra": "Batında {finding} mevcuttur."},
+     "contra": "Batında {finding} mevcuttur.",
+     "reword": "Batında asit ile uyumlu görünüm."},
     {"bul": "Böbreklerde {finding} {neg}.", "finding": "hidronefroz",
      "son": "{finding} izlenmedi.", "son_finding": "Hidronefroz",
-     "contra": "{finding} mevcuttur.", "contra_finding": "Hidronefroz"},
+     "contra": "{finding} mevcuttur.", "contra_finding": "Hidronefroz",
+     "reword": "Toplayıcı sistemlerde belirgin dilatasyon mevcuttur."},
     {"bul": "Plevral {finding} {neg}.", "finding": "efüzyon",
-     "son": "Plevral {finding} izlenmedi.", "contra": "Plevral {finding} mevcuttur."},
+     "son": "Plevral {finding} izlenmedi.", "contra": "Plevral {finding} mevcuttur.",
+     "reword": "Hidrotoraks mevcuttur."},
     {"bul": "Safra kesesinde {finding} {neg}.", "finding": "taş",
-     "son": "Safra kesesinde {finding} izlenmedi.", "contra": "Safra kesesinde {finding} izlendi."},
+     "son": "Safra kesesinde {finding} izlenmedi.", "contra": "Safra kesesinde {finding} izlendi.",
+     "reword": "Kolelitiazis mevcuttur."},
     {"bul": "Batın içinde {finding} {neg}.", "finding": "apse",
      "son": "{finding} izlenmedi.", "son_finding": "Apse",
-     "contra": "Batın içinde {finding} mevcuttur."},
+     "contra": "Batın içinde {finding} mevcuttur.",
+     "reword": "Batın içinde abse ile uyumlu koleksiyon mevcuttur."},
 ]
 NEGATIONS = ["izlenmedi", "saptanmadı", "yoktur"]
 DROPPED = {"izlenmedi": "izlendi"}
@@ -178,6 +186,8 @@ def _generate(rng: random.Random) -> SyntheticReport:
     end_of_sonuc = len(text.rstrip("\n"))
     for item in negated:
         injections.append(_contradiction(item, end_of_sonuc))
+    for item in negated:  # after the others, so earlier reports and injections stay the same
+        injections.append(_reworded(item, end_of_sonuc))
     if sex_spans:
         injections.append(Injection("swap_sex", "sex_anatomy", 0, 0, "", tuple(sex_spans), flip_sex=True))
 
@@ -196,3 +206,10 @@ def _contradiction(item: dict, at: int) -> Injection:
     spans = w.sentence(item["contra"], finding=finding)
     start, end = spans["finding"]
     return Injection("contradict_conclusion", "negation", at, at, w.text, ((at + start, at + end),))
+
+
+def _reworded(item: dict, at: int) -> Injection:
+    sentence = item["reword"]
+    return Injection(
+        "reworded_contradiction", "semantic", at, at, " " + sentence, ((at + 1, at + 1 + len(sentence)),)
+    )

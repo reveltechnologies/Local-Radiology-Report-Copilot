@@ -13,6 +13,9 @@ Kinds:
   contradict_conclusion  Sonuç asserts a finding that Bulgular negates  -> negation
   swap_sex               patient sex flipped in a report that names
                          sex-specific organs                            -> sex_anatomy
+  reworded_contradiction Sonuç asserts, in other words, a finding that
+                         Bulgular negates ("Kolelitiazis mevcuttur."
+                         vs "Safra kesesinde taş saptanmadı.")          -> semantic (any rule)
 """
 
 from __future__ import annotations
@@ -24,7 +27,14 @@ if TYPE_CHECKING:
     from core.types import ReportContext
     from eval.generate import SyntheticReport
 
-KINDS = ("swap_side", "drop_negation", "change_unit", "contradict_conclusion", "swap_sex")
+KINDS = (
+    "swap_side",
+    "drop_negation",
+    "change_unit",
+    "contradict_conclusion",
+    "swap_sex",
+    "reworded_contradiction",
+)
 
 
 @dataclass(frozen=True, slots=True)

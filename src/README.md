@@ -22,8 +22,8 @@ measurements, sides (sağ/sol) or negations from past reports.
 | 2 | History and template autocomplete | Done |
 | 3 | Layer 1 linter rules | Done (vocabulary and limits await radiologist review) |
 | 4 | Evaluation with injected errors | Done (synthetic data only) |
-| 5 | Model completion (llama.cpp, CPU) | In progress: loading and fallback skeleton done; no model installed yet |
-| 6 | Layer 2 semantic check | Planned |
+| 5 | Model completion (llama.cpp, CPU) | In progress: Qwen3.5-2B-Base runs, but too slowly for ghost text at 15 tokens; decision pending |
+| 6 | Layer 2 semantic check | Done, off by default (synthetic evaluation only) |
 
 The editor is maintained separately by a teammate and calls this code through:
 
@@ -40,7 +40,7 @@ Offsets are character (code point) positions in the original, un-normalized repo
 ```
 core/          normalizer, section and sentence splitter, shared types
 autocomplete/  phrase index, templates, model fallback   (phase 2; model in phase 5)
-linter/        rules/, semantic/                          (phase 3, 6)
+linter/        rules/ (Layer 1), semantic/ (Layer 2)      (phase 3, 6)
 ```
 
 ### `core`
@@ -179,6 +179,41 @@ Configuration, both **placeholders that a radiologist must review**:
   density in HU), optionally tied to words such as `dalak` + `boyut`. Each limit has
   `verified = false` until reviewed, and its messages say the limit is unverified.
 
+#### Layer 2: semantic check (`linter/semantic/`, phase 6)
+
+Catches contradictions the rules cannot see, for example a Sonuç that asserts in other
+words what Bulgular denies (`Safra kesesinde taş saptanmadı.` vs `Kolelitiazis mevcuttur.`).
+**Off by default**, and separate from `lint()`, because it takes seconds:
+
+```python
+import linter
+from linter.semantic import load_checker
+
+linter.configure_semantic(load_checker())                 # loads models/qwen3.5-2b-q4_k_m.gguf
+issues = linter.semantic_check(report, context)           # when a sentence is finished
+issues = linter.semantic_check(report, context, final=True)  # when the report is finalized
+```
+
+- Model: Qwen3.5-2B, the instruct version (Apache-2.0), not the Base model used for
+  autocomplete. Same install steps as below; the file and checksum are in `models.toml`.
+- One question per Sonuç sentence, with the whole Bulgular section as context. A grammar
+  forces the answer into `{"contradiction": false}` or `{"contradiction": true,
+  "findings_quote": ..., "conclusion_quote": ...}`; thinking is turned off in the prompt.
+- A flag is kept only when both quotes occur in the report: the first in Bulgular, the
+  second in that Sonuç sentence. It covers the quoted Sonuç phrase, with `rule_id`
+  `semantic_contradiction`, severity `warning`, and a Turkish message that says it is a
+  model check to be verified. The message quotes no report text.
+- Answers are cached per (Bulgular, sentence): after the first check, a new sentence costs
+  one question, and changing Bulgular asks again for every sentence. Unfinished
+  sentences are skipped unless `final=True`. `should_stop` abandons a running check.
+- Speed: the model state is saved after the fixed instructions and after each Bulgular,
+  so a new sentence costs only its own tokens. Without this, llama.cpp reads the whole
+  prompt (about 700 tokens, 6–10 s) for every question, because it cannot reuse part of a
+  prompt for this hybrid architecture. Saving the state relies on llama-cpp-python internals
+  (tested with 0.3.38); if they change, it turns itself off and reads the full prompt.
+- `semantic_check` is an addition to the interface contract; agree on it with the editor
+  side.
+
 ## Evaluation (`eval/`, at the repository root)
 
 ```bash
@@ -189,7 +224,9 @@ python -m eval --reports 500 --seed 0
    records, while writing, where each kind of error could go.
 2. `eval/inject.py` makes one copy per error: `swap_side` (Sonuç sağ↔sol), `drop_negation`
    (Sonuç "izlenmedi" → "izlendi"), `change_unit` (mm↔cm), `contradict_conclusion` (Sonuç
-   asserts what Bulgular negates) and `swap_sex` (patient sex flipped).
+   asserts what Bulgular negates), `swap_sex` (patient sex flipped) and
+   `reworded_contradiction` (Sonuç asserts a negated finding in other words, such as
+   `Kolelitiazis mevcuttur.`, which the rules cannot match; any rule that flags it counts).
 3. `eval/metrics.py` runs the linter and reports, per rule, recall, precision and false
    flags per clean report. A flag counts as correct when its rule matches and its span
    overlaps the injected error.
@@ -202,6 +239,26 @@ Results on 500 reports (seed 0), Layer 1:
 | negation | 100% | 100% | 0.00 |
 | measurement | 34% | 100% | 0.00 |
 | sex_anatomy | 100% | 100% | 0.00 |
+| reworded contradictions | 0% | - | - |
+
+Layer 2 (`python -m eval.semantic --reports 20 --seed 0`, Qwen3.5-2B Q4_K_M, i7-1255U CPU),
+on the error types that set Bulgular against Sonuç:
+
+| Error type | Recall | Layer 1 recall |
+| --- | --- | --- |
+| swap_side | 35% | 100% |
+| drop_negation | 95% | 100% |
+| contradict_conclusion | 100% | 100% |
+| reworded_contradiction | 32% | 0% |
+
+- Precision 76% (104 flags); 0.20 false flags per clean report (4 in 20 reports).
+- No flag was dropped for an invented quote.
+- 2.9 s per question (median), 6.7 s at p95. A full run took 11 minutes.
+
+Layer 2 adds about a third of the reworded contradictions that Layer 1 cannot see, but it
+raises false flags that Layer 1 does not, and it misses most side swaps, which the rules
+already catch. It stays off by default. The prompt examples are synthetic and avoid the
+evaluation's organs, but the evaluation sentences are still simple: real reports will differ.
 
 These numbers are optimistic: the generator and the linter use the same kind of
 synthetic sentences. They guard against regressions and compare versions; they do not

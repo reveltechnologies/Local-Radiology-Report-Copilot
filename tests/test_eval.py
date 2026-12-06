@@ -70,6 +70,13 @@ def test_injections_change_what_they_say() -> None:
         elif inj.kind == "swap_sex":
             assert text == report.text
             assert context.patient_sex != report.context.patient_sex
+        elif inj.kind == "reworded_contradiction":
+            assert inj.rule == "semantic" and inj.start == inj.end  # a sentence is added
+            sonuc = parse_report(text).section(SectionKind.SONUC)
+            ((start, end),) = inj.expected
+            assert sonuc.body.start <= start < end <= sonuc.body.end
+            assert text[start:end] == inj.replacement.strip()
+            assert not any(is_negation_word(w.strip(".")) for w in inj.replacement.split())
         else:
             pytest.fail(f"unknown kind {inj.kind}")
 
@@ -84,6 +91,30 @@ def test_clean_report_is_unchanged_by_generation_of_injections() -> None:
 def test_rule_group() -> None:
     assert rule_group("measurement_unit") == rule_group("measurement_range") == "measurement"
     assert rule_group("laterality") == "laterality"
+    assert rule_group("semantic_contradiction") == "semantic"
+
+
+def test_any_rule_may_catch_a_reworded_contradiction() -> None:
+    results = Results()
+    results.add_case("reworded_contradiction", "semantic", [(10, 20)], [Issue(12, 15, "m", "warning", "negation")])
+    assert results.recall("semantic") == 1.0
+    assert results.precision("negation") == 1.0
+
+
+def test_any_rule_mode_scores_a_single_checker_on_every_error_type() -> None:
+    results = Results(any_rule=True)
+    flag = Issue(10, 13, "m", "warning", "semantic_contradiction")
+    results.add_case("swap_side", "laterality", [(10, 13)], [flag])
+    results.add_case("drop_negation", "negation", [(30, 35)], [flag])
+    assert results.recall_by_kind("swap_side") == 1.0
+    assert results.recall_by_kind("drop_negation") == 0.0
+    assert results.precision("semantic") == 0.5
+
+
+def test_evaluate_only_selected_kinds() -> None:
+    results = evaluate(REPORTS[:5], Linter(), kinds=("swap_side",))
+    assert set(+results.expected_by_kind) == {"swap_side"}
+    assert "change_unit" not in results.format_table()
 
 
 def test_scoring_counts() -> None:
@@ -124,3 +155,5 @@ def test_current_linter_on_synthetic_data() -> None:
     assert results.precision("negation") == 1.0
     # The wide placeholder limits only catch unit slips that leave the range.
     assert 0 < results.recall("measurement") < 1.0
+    # Reworded contradictions are what Layer 2 is for: the rules miss them.
+    assert results.recall("semantic") == 0.0

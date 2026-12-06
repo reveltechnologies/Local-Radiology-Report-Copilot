@@ -3,6 +3,7 @@
 A fake `llama_cpp` module stands in for llama-cpp-python, which is not installed.
 """
 
+import os
 import sys
 import types
 from pathlib import Path
@@ -128,6 +129,66 @@ def test_llama_cpp_backend_settings(gguf: Path, fake_llama_cpp) -> None:
     assert call["stop"] == ["\n"]
     assert call["temperature"] == 0.0  # deterministic suggestions
     assert call.get("stopping_criteria") is None
+
+
+def test_registry_has_the_layer_2_model() -> None:
+    qwen = load_registry(DEFAULT_REGISTRY)["qwen3.5-2b"]
+    assert qwen.license == "Apache-2.0" and qwen.license_checked
+    assert qwen.file != load_registry(DEFAULT_REGISTRY)["qwen3.5-2b-base"].file
+
+
+def test_constrained_completion_uses_a_compiled_grammar(gguf: Path, fake_llama_cpp) -> None:
+    compiled: list[str] = []
+
+    class FakeGrammar:
+        @classmethod
+        def from_string(cls, grammar, verbose=True):
+            assert verbose is False
+            compiled.append(grammar)
+            return cls()
+
+    fake_llama_cpp.LlamaGrammar = FakeGrammar
+    model = LlamaCppModel(gguf)
+    for _ in range(2):
+        model.complete_constrained("p", grammar='root ::= "x"', max_tokens=50)
+    assert compiled == ['root ::= "x"']  # compiled once, reused
+    first, second = FakeLlama.instances[0].calls
+    assert isinstance(first["grammar"], FakeGrammar) and first["grammar"] is second["grammar"]
+    assert first["max_tokens"] == 50 and first["temperature"] == 0.0
+
+
+def test_prefix_snapshots_fall_back_to_the_whole_prompt(gguf: Path, fake_llama_cpp) -> None:
+    """The fake has none of the llama-cpp-python internals that snapshots use."""
+
+    class FakeGrammar:
+        @classmethod
+        def from_string(cls, grammar, verbose=True):
+            return cls()
+
+    fake_llama_cpp.LlamaGrammar = FakeGrammar
+    model = LlamaCppModel(gguf)
+    out = model.complete_constrained("ab", grammar="g", max_tokens=5, prefixes=("a",))
+    assert out == " görünümdedir."
+    (call,) = FakeLlama.instances[0].calls
+    assert call["prompt"] == "ab"
+    assert model._snapshots is None  # turned off after the first failure
+
+
+@pytest.mark.skipif(not os.environ.get("RUN_MODEL_TESTS"), reason="set RUN_MODEL_TESTS=1 (needs the weights)")
+def test_prefix_snapshots_give_the_same_answer_with_the_real_model() -> None:
+    from linter.semantic import GRAMMAR, build_prompt, prompt_prefixes
+
+    findings = "Sağ böbrekte 12 mm kist izlendi. Safra kesesinde taş saptanmadı."
+    model = load_model("qwen3.5-2b", n_ctx=4096)
+    answers = []
+    for sentence in ("Sol böbrekte kist.", "Safra kesesinde taş izlendi.", "Sağ böbrek kisti."):
+        prompt = build_prompt(findings, sentence)
+        fast = model.complete_constrained(prompt, grammar=GRAMMAR, max_tokens=160, prefixes=prompt_prefixes(findings))
+        model._llm.reset()
+        slow = model.complete_constrained(prompt, grammar=GRAMMAR, max_tokens=160)
+        answers.append((fast, slow))
+    assert model._snapshots  # snapshots were used, not silently turned off
+    assert all(fast == slow for fast, slow in answers)
 
 
 def test_llama_cpp_generation_can_be_stopped(gguf: Path, fake_llama_cpp) -> None:

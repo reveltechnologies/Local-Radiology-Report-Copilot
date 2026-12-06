@@ -31,6 +31,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `SuggestionScheduler` (`autocomplete/scheduler.py`): 250 ms debounce for model suggestions, cancelling of stale requests (including stopping a running generation), one generation at a time.
 - Model comparison harness (`python -m eval.model_compare`): coverage, acceptance and matched words on held-out text, latency p50/p95, and process memory.
 - Optional `model` extra in `pyproject.toml` (llama-cpp-python 0.3.38) and install notes for Qwen3.5-2B-Base.
+- Phase 6 Layer 2 semantic check (`src/linter/semantic/`), off by default: a local instruct model (Qwen3.5-2B) answers whether a Sonuç sentence contradicts Bulgular, in JSON forced by a grammar. Flags are kept only when both quoted phrases occur in the report. Answers are cached per Bulgular and sentence.
+- `linter.configure_semantic()` and `linter.semantic_check()`, separate from `lint()`, so the model never runs on every keystroke.
+- Model state is saved after the fixed instructions and after each Bulgular, so a new Sonuç sentence only costs its own tokens (llama.cpp cannot reuse part of a prompt for the hybrid Qwen3.5 architecture).
+- New injected error type `reworded_contradiction` (Sonuç asserts a negated finding in other words) and `python -m eval.semantic` for Layer 2 precision, recall, false flags and timing.
+
+### Changed
+- Phase 6 model in CLAUDE.md: Qwen3.5-2B instruct instead of Gemma 4 E4B-it, which is now the last fallback.
 
 ## [1.0.0] - 2026-10-24
 
