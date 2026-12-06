@@ -85,10 +85,13 @@ before use. Ask before downloading weights.
 
 ### Phase 6: Layer 2 semantic check
 Runs on sentence completion or finalization, never per keystroke.
-Model: Gemma 4 E4B, instruct version (-it), Apache 2.0.
+Model: Qwen3.5-2B, the instruct (post-trained) version, Apache-2.0. It is not the Base
+model used for autocomplete. Try Qwen3.5-4B if 2B is too weak, and Gemma 4 E4B-it
+(Apache 2.0) only if both fall short.
 Give a small instruct model one Bulgular/Sonuç pair and ask a yes/no contradiction
 question with constrained JSON output. Discard quotes not found in the report.
-Compare against phase 4 data. Keep it off by default if false flags are too high.
+Compare against phase 4 data, adding injected contradictions that Layer 1 rules cannot
+catch (e.g. reworded ones). Keep it off by default if false flags are too high.
 
 ## Working style
 - Keep changes small and run `pytest` before saying a task is done.
