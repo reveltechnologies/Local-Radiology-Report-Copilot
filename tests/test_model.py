@@ -31,10 +31,16 @@ class FakeLlama:
         return {"choices": [{"text": " görünümdedir."}]}
 
 
+class FakeStoppingCriteriaList(list):
+    def __call__(self, input_ids, logits):
+        return any(criterion(input_ids, logits) for criterion in self)
+
+
 @pytest.fixture
 def fake_llama_cpp(monkeypatch):
     module = types.ModuleType("llama_cpp")
     module.Llama = FakeLlama
+    module.StoppingCriteriaList = FakeStoppingCriteriaList
     monkeypatch.setitem(sys.modules, "llama_cpp", module)
     FakeLlama.instances.clear()
     return module
@@ -121,3 +127,15 @@ def test_llama_cpp_backend_settings(gguf: Path, fake_llama_cpp) -> None:
     assert call["max_tokens"] == 15
     assert call["stop"] == ["\n"]
     assert call["temperature"] == 0.0  # deterministic suggestions
+    assert call.get("stopping_criteria") is None
+
+
+def test_llama_cpp_generation_can_be_stopped(gguf: Path, fake_llama_cpp) -> None:
+    model = LlamaCppModel(gguf)
+    stop_now = False
+    model.complete("Safra", max_tokens=15, stop=("\n",), should_stop=lambda: stop_now)
+    (call,) = FakeLlama.instances[0].calls
+    criteria = call["stopping_criteria"]
+    assert criteria([], []) is False
+    stop_now = True
+    assert criteria([], []) is True

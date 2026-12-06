@@ -6,13 +6,14 @@ The model's output passes the same safety rules as history suggestions:
   - a number, side or negation inside the word being typed is never completed;
   - it stops at the end of the sentence or line.
 
-The call is synchronous. Debouncing (250 ms) and cancelling stale requests belong in
-the caller and come next; see the phase 5 plan in CLAUDE.md.
+The call is synchronous. `autocomplete.scheduler` adds the 250 ms debounce and
+cancels stale requests.
 """
 
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 
 from autocomplete.phrases import BLANK, display_token, is_masked
 from autocomplete.model import CompletionModel
@@ -37,14 +38,18 @@ class ModelCompleter:
         self.context_chars = context_chars
         self.min_words = min_words
 
-    def complete(self, text: str, cursor: int) -> str | None:
+    def complete(
+        self, text: str, cursor: int, should_stop: Callable[[], bool] | None = None
+    ) -> str | None:
         before = text[max(0, cursor - self.context_chars) : cursor]
         after_space = bool(before) and before[-1].isspace()
         prompt = before.rstrip()
         if not prompt:
             return None
         try:
-            output = self.model.complete(prompt, max_tokens=self.max_tokens, stop=("\n",))
+            output = self.model.complete(
+                prompt, max_tokens=self.max_tokens, stop=("\n",), should_stop=should_stop
+            )
         except Exception:  # a model failure must never break typing; nothing is logged
             return None
         partial = "" if after_space else _WORD_RE.search(prompt[::-1]).group()[::-1]

@@ -12,6 +12,7 @@ downloaded at runtime. llama.cpp logging is turned off so that it cannot echo re
 from __future__ import annotations
 
 import tomllib
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
@@ -27,8 +28,19 @@ class ModelUnavailable(RuntimeError):
 
 
 class CompletionModel(Protocol):
-    def complete(self, prompt: str, *, max_tokens: int, stop: tuple[str, ...]) -> str:
-        """Continue `prompt`; return only the new text."""
+    def complete(
+        self,
+        prompt: str,
+        *,
+        max_tokens: int,
+        stop: tuple[str, ...],
+        should_stop: Callable[[], bool] | None = None,
+    ) -> str:
+        """Continue `prompt`; return only the new text.
+
+        `should_stop` is polled during generation; when it returns True the model stops
+        early (the result is then discarded by the caller).
+        """
         ...
 
 
@@ -95,19 +107,35 @@ class LlamaCppModel:
 
     def __init__(self, path: Path, *, n_ctx: int = 2048, n_threads: int | None = None, seed: int = 0):
         try:
-            from llama_cpp import Llama
+            from llama_cpp import Llama, StoppingCriteriaList
         except ImportError as e:
             raise ModelUnavailable(
                 "llama-cpp-python is not installed (pip install llama-cpp-python)."
             ) from e
         if not path.is_file():
             raise ModelUnavailable(f"model file not found: {path.name} (expected in {path.parent})")
+        self._stopping = StoppingCriteriaList
         self._llm = Llama(
             model_path=str(path), n_ctx=n_ctx, n_threads=n_threads, seed=seed, verbose=False
         )
 
-    def complete(self, prompt: str, *, max_tokens: int, stop: tuple[str, ...]) -> str:
+    def complete(
+        self,
+        prompt: str,
+        *,
+        max_tokens: int,
+        stop: tuple[str, ...],
+        should_stop: Callable[[], bool] | None = None,
+    ) -> str:
+        criteria = None
+        if should_stop is not None:
+            criteria = self._stopping([lambda input_ids, logits: should_stop()])
         result = self._llm.create_completion(
-            prompt, max_tokens=max_tokens, stop=list(stop), temperature=0.0, echo=False
+            prompt,
+            max_tokens=max_tokens,
+            stop=list(stop),
+            temperature=0.0,
+            echo=False,
+            stopping_criteria=criteria,
         )
         return result["choices"][0]["text"]

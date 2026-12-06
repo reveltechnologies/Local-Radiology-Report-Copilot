@@ -17,8 +17,10 @@ file = "qwen3.5-2b-base-q4_k_m.gguf"
 license = "Apache-2.0"
 license_checked = true
 notes = """First choice. Pretrained-only base model, intended for fine-tuning. Hybrid architecture \
-(Gated DeltaNet + attention) with a vision encoder that is not needed here: check that the installed \
-llama-cpp-python supports it. No official GGUF: convert the official weights ourselves."""
+(Gated DeltaNet + attention); the vision encoder is in a separate file that is not needed. \
+No official GGUF. Current file: mradermacher/Qwen3.5-2B-Base-GGUF, Qwen3.5-2B-Base.Q4_K_M.gguf \
+(1.2 GB), SHA-256 1c42c644e4018f02ddf736e08426aa4597ba76f9de2aa649ef4cd669231743d3. \
+For fine-tuning, start from the official weights instead."""
 
 [[model]]
 id = "kumru-2b-base"

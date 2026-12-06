@@ -28,6 +28,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Editable configs `linter/vocabulary.toml` and `linter/limits.toml`; all limits are placeholders marked unverified until a radiologist reviews them.
 - Phase 4 evaluation (`eval/`, run with `python -m eval`): synthetic report generator, error injection (swap side, drop negation, change unit, contradict conclusion, swap sex), and per-rule precision, recall and false flags per clean report.
 - Phase 5 skeleton: model registry (`autocomplete/models.toml`) with license status per candidate, optional llama.cpp backend that loads local GGUF files only, and a model fallback in `suggest()` whose output passes the same safety rules as history suggestions. No model is installed yet.
+- `SuggestionScheduler` (`autocomplete/scheduler.py`): 250 ms debounce for model suggestions, cancelling of stale requests (including stopping a running generation), one generation at a time.
+- Model comparison harness (`python -m eval.model_compare`): coverage, acceptance and matched words on held-out text, latency p50/p95, and process memory.
+- Optional `model` extra in `pyproject.toml` (llama-cpp-python 0.3.38) and install notes for Qwen3.5-2B-Base.
 
 ## [1.0.0] - 2026-10-24
 

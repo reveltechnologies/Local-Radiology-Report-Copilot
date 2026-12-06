@@ -7,6 +7,9 @@ dependencies = []
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
+# Optional local model for autocomplete. On CPUs without AVX-512 build it from source;
+# see src/README.md.
+model = ["llama-cpp-python==0.3.38"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src", "."]

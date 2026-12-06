@@ -108,8 +108,47 @@ configure(Autocompleter(templates=load_templates(), history=history, model=Model
   stops before a negation and at the end of the sentence, and a side, number or negation in
   the word being typed is never completed. At most 15 tokens, greedy decoding, llama.cpp
   logging off.
-- Still to do: 250 ms debounce and cancelling stale requests, the model comparison
-  (acceptance, latency, RAM), and installing the models.
+- `autocomplete/scheduler.py`: `SuggestionScheduler` for interactive use. Template and
+  history suggestions return at once; the model is asked only after 250 ms without a newer
+  keystroke. A newer request makes older ones stale: a waiting request never reaches the
+  model, a running generation is stopped early, and a stale result is dropped. One
+  generation at a time. How the editor calls it is still to be agreed with the editor side.
+- `eval/model_compare.py` compares models on held-out text (acceptance, matched words,
+  latency, memory). It prints aggregate numbers only:
+
+  ```bash
+  python -m eval.model_compare --model qwen3.5-2b-base --synthetic 50
+  python -m eval.model_compare --model qwen3.5-2b-base --texts data/heldout   # anonymized only
+  ```
+
+First measurements, Qwen3.5-2B-Base Q4_K_M on an i7-1255U laptop (CPU only, 4 threads),
+20 synthetic reports:
+
+| | Value |
+| --- | --- |
+| Load time / RAM | 3.3 s / about 1.3 GB |
+| Generation speed | about 100 ms per token (prompt reading is nearly free) |
+| Latency per suggestion (15 tokens max) | p50 1.1–1.4 s, p95 2.3–2.8 s |
+| Acceptance (synthetic text) | 16–23% fully correct, about 0.9 matching words per suggestion |
+
+Latency is too high for ghost text at 15 tokens. The prompt length barely matters; the
+token count does (5 tokens about 0.6 s, 8 tokens about 0.8 s). Acceptance on synthetic
+text says little about real reports.
+
+Installing the model (Windows, CPU):
+
+1. Download `Qwen3.5-2B-Base.Q4_K_M.gguf` from `mradermacher/Qwen3.5-2B-Base-GGUF` to
+   `models/qwen3.5-2b-base-q4_k_m.gguf` and check its SHA-256 (listed in `models.toml`).
+2. Install llama-cpp-python. The prebuilt Windows wheel crashes on CPUs without AVX-512
+   ("illegal instruction", 0xc000001d), so build it for the local CPU. This needs the
+   Visual Studio 2022 C++ Build Tools. Force the Visual Studio generator, otherwise CMake
+   may pick a MinGW GCC from PATH and fail:
+
+   ```powershell
+   $env:CMAKE_GENERATOR = "Visual Studio 17 2022"
+   $env:CMAKE_ARGS = "-DGGML_NATIVE=OFF -DGGML_AVX=ON -DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON"
+   python -m pip install "llama-cpp-python==0.3.38" --no-binary llama-cpp-python --force-reinstall --no-deps --no-cache-dir
+   ```
 
 ### `linter`
 

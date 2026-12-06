@@ -17,7 +17,7 @@ class FakeModel:
     output: str
     calls: list[dict] = field(default_factory=list)
 
-    def complete(self, prompt: str, *, max_tokens: int, stop: tuple[str, ...]) -> str:
+    def complete(self, prompt: str, *, max_tokens: int, stop: tuple[str, ...], should_stop=None) -> str:
         self.calls.append({"prompt": prompt, "max_tokens": max_tokens, "stop": stop})
         return self.output
 
@@ -123,7 +123,7 @@ def test_empty_or_meaningless_output(output: str) -> None:
 
 def test_model_errors_do_not_break_suggest() -> None:
     class Broken:
-        def complete(self, prompt, *, max_tokens, stop):
+        def complete(self, prompt, *, max_tokens, stop, should_stop=None):
             raise RuntimeError("model crashed")
 
     engine = Autocompleter(model=ModelCompleter(Broken()))
