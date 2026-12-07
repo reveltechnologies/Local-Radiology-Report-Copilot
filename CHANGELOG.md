@@ -36,6 +36,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Model state is saved after the fixed instructions and after each Bulgular, so a new Sonuç sentence only costs its own tokens (llama.cpp cannot reuse part of a prompt for the hybrid Qwen3.5 architecture).
 - New injected error type `reworded_contradiction` (Sonuç asserts a negated finding in other words) and `python -m eval.semantic` for Layer 2 precision, recall, false flags and timing.
 - Playground (`python -m playground`): a local web page for trying autocomplete and both linter layers by hand, with synthetic sample reports. Standard library only, reachable from this computer only, saves and logs no report text.
+- English/Turkish switch on the playground page (`--lang en` starts it in English). Reports and the linter's own messages stay Turkish.
 - `failed` count in the Layer 2 statistics, so a sentence the model could not check is not shown as free of contradictions.
 
 ### Changed

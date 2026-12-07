@@ -219,7 +219,8 @@ issues = linter.semantic_check(report, context, final=True)  # when the report i
 A local web page for trying everything by hand. It is a test tool, not the report editor.
 
 ```bash
-python -m playground          # opens http://127.0.0.1:8765/ ; Ctrl+C stops it
+python -m playground             # opens http://127.0.0.1:8765/ ; Ctrl+C stops it
+python -m playground --lang en   # the same page with English buttons and warnings
 ```
 
 - Needs only Python 3.11+. Without the models, templates, history and Layer 1 work, and
@@ -227,6 +228,8 @@ python -m playground          # opens http://127.0.0.1:8765/ ; Ctrl+C stops it
 - Ghost text with Tab to accept and Esc to dismiss; after accepting, the first `___` is
   selected and Tab jumps to the next one. Layer 1 flags update on every keystroke;
   Layer 2 runs from a button. History comes from generated synthetic reports.
+- Turkish by default, with an English switch for testers who do not read Turkish. The
+  switch covers this page only: reports stay Turkish, and so do the linter's messages.
 - Only this computer can reach it. Nothing is saved, request logging is off, errors
   print only their type, and the page loads nothing from outside. Use synthetic or
   anonymized text only.

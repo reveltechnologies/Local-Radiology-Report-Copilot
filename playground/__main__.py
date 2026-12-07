@@ -1,4 +1,4 @@
-"""Command line: python -m playground [--port 8765] [--no-browser]"""
+"""Command line: python -m playground [--lang en] [--port 8765] [--no-browser]"""
 
 from __future__ import annotations
 
@@ -12,6 +12,7 @@ from playground.service import Playground
 def main() -> None:
     parser = argparse.ArgumentParser(prog="python -m playground", description="Try the copilot in a local web page.")
     parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--lang", choices=("tr", "en"), default="tr", help="language of the page (reports stay Turkish)")
     parser.add_argument("--no-browser", action="store_true", help="do not open the page automatically")
     args = parser.parse_args()
 
@@ -22,7 +23,7 @@ def main() -> None:
         service.close()
         parser.exit(1, f"Port {args.port} is in use. Try: python -m playground --port {args.port + 1}\n")
 
-    url = f"http://127.0.0.1:{server.server_address[1]}/"
+    url = f"http://127.0.0.1:{server.server_address[1]}/" + ("#en" if args.lang == "en" else "")
     print(f"Playground: {url}  (this computer only; Ctrl+C to stop)", flush=True)
     if not args.no_browser:
         webbrowser.open(url)

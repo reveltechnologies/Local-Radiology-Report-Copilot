@@ -5,7 +5,6 @@
 const $ = (id) => document.getElementById(id);
 const editor = $("editor");
 const view = $("view");
-const SOURCES = { template: "şablondan", history: "önceki raporlardan", model: "yapay zekâdan" };
 const BLANK = "___";
 
 let samples = [];
@@ -19,6 +18,110 @@ let inserting = false;
 let linting = false;
 let lintAgain = false;
 let checking = null; // AbortController of the running Layer 2 check
+
+// --- language ----------------------------------------------------------------------
+
+// Texts that change while the page runs. Fixed texts are in index.html: Turkish as the
+// content, English in data-en. Reports are always Turkish.
+const TEXTS = {
+  tr: {
+    title: "Rapor deneme sayfası",
+    other: "English",
+    template: "Öneri şablondan geldi. Esc ile kapatın.",
+    history: "Öneri önceki raporlardan geldi. Esc ile kapatın.",
+    model: "Öneri yapay zekâdan geldi. Esc ile kapatın.",
+    waiting: "Yapay zekâ öneri hazırlıyor…",
+    loading: "Model yükleniyor…",
+    ready: "Model hazır. Öneriler 1–3 saniye sürebilir.",
+    noIssues: "Kurallar bir sorun bulmadı.",
+    noText: "Rapor yazdıkça uyarılar burada görünür.",
+    rule: "Kural",
+    ai: "Yapay zekâ",
+    check: "Çelişki ara",
+    stop: "Durdur",
+    checking: "Kontrol ediliyor. İlk seferde yarım dakika sürebilir.",
+    stopped: "Kontrol durduruldu.",
+    stoppedByEdit: "Metin değiştiği için kontrol durduruldu.",
+    stale: "Metin değişti. Yeniden kontrol edebilirsiniz.",
+    cancelled: "Kontrol yarıda kaldı. Yeniden deneyin.",
+    needSections: "Kontrol için dolu bir Bulgular ve bir Sonuç bölümü gerekir.",
+    checked: (done, found, failed) => `${done} Sonuç cümlesi kontrol edildi. ` +
+      (found ? `${found} olası çelişki bulundu.` : "Çelişki bulunmadı.") +
+      (failed ? ` ${failed} cümle kontrol edilemedi.` : ""),
+    replace: "Yazdığınız metin silinecek. Devam edilsin mi?",
+    notInstalled: "Model bu bilgisayarda kurulu değil. Kurulum adımları: src/README.md",
+    failed: "Bir hata oluştu. Ayrıntı için terminale bakın.",
+  },
+  en: {
+    title: "Report test page",
+    other: "Türkçe",
+    template: "Suggestion from a template. Press Esc to dismiss.",
+    history: "Suggestion from past reports. Press Esc to dismiss.",
+    model: "Suggestion from the AI. Press Esc to dismiss.",
+    waiting: "The AI is preparing a suggestion…",
+    loading: "Loading the model…",
+    ready: "Model ready. Suggestions can take 1–3 seconds.",
+    noIssues: "The rules found no problems.",
+    noText: "Warnings appear here as you write.",
+    rule: "Rule",
+    ai: "AI",
+    check: "Find contradictions",
+    stop: "Stop",
+    checking: "Checking. The first time can take half a minute.",
+    stopped: "Check stopped.",
+    stoppedByEdit: "Check stopped because the text changed.",
+    stale: "The text changed. You can check again.",
+    cancelled: "The check was interrupted. Try again.",
+    needSections: "The check needs a Bulgular (findings) and a Sonuç (conclusion) section with text.",
+    checked: (done, found, failed) => `Sentences checked in Sonuç (conclusion): ${done}. ` +
+      (found ? `Possible contradictions: ${found}.` : "No contradictions found.") +
+      (failed ? ` Could not be checked: ${failed}.` : ""),
+    replace: "The text you wrote will be deleted. Continue?",
+    notInstalled: "The model is not installed on this computer. Setup steps: src/README.md",
+    failed: "Something went wrong. See the terminal for details.",
+  },
+};
+const SAMPLES_EN = {
+  rules: "Mistakes the rules find",
+  reworded: "A contradiction only the AI can find",
+  clean: "Report without mistakes",
+};
+// The linter's own messages are Turkish; these describe the same rules in English.
+const RULES_EN = {
+  laterality: "Side mismatch: Bulgular (findings) and Sonuç (conclusion) put this finding on different sides.",
+  sex_anatomy: "Sex mismatch: this organ does not fit the patient's sex.",
+  measurement_unit: "Possible unit mistake: the value would be plausible with mm and cm swapped.",
+  measurement_range: "The measurement is outside the expected range.",
+  negation: "Contradiction: Bulgular (findings) says this was not seen, but Sonuç (conclusion) says it is present.",
+  semantic_contradiction: "This may contradict Bulgular (findings). AI check, please verify.",
+};
+
+const language = () => document.documentElement.lang;
+const said = new Map(); // element -> last message, to translate it when the language changes
+
+function say(id, key, ...values) {
+  said.set(id, [key, ...values]);
+  const text = key ? TEXTS[language()][key] : "";
+  $(id).textContent = typeof text === "function" ? text(...values) : text;
+}
+
+function issueMessage(issue) {
+  if (language() === "tr" || !RULES_EN[issue.rule_id]) return issue.message;
+  return RULES_EN[issue.rule_id] + (issue.message.includes("doğrulanmamış") ? " (This limit is not verified yet.)" : "");
+}
+
+function setLanguage(next) {
+  document.documentElement.lang = next;
+  document.title = TEXTS[next].title;
+  for (const element of document.querySelectorAll("[data-en]")) {
+    element.dataset.tr ??= element.textContent;
+    element.textContent = element.dataset[next];
+  }
+  $("language").textContent = TEXTS[next].other;
+  $("language").lang = next === "tr" ? "en" : "tr";
+  for (const [id, message] of said) say(id, ...message);
+  drawIssues();
+}
 
 // --- server ------------------------------------------------------------------------
 
@@ -36,9 +139,8 @@ async function call(path, data, signal) {
     throw error;
   }
   $("offline").hidden = true;
-  const answer = await response.json();
-  if (!response.ok) throw Object.assign(new Error("server"), { shown: answer.error });
-  return answer;
+  if (!response.ok) throw Object.assign(new Error("server"), { shown: response.status === 503 ? "notInstalled" : "failed" });
+  return response.json();
 }
 
 function context() {
@@ -83,17 +185,18 @@ function drawIssues() {
   all.sort((a, b) => a.start - b.start);
   $("count").textContent = all.length ? `(${all.length})` : "";
   $("empty").hidden = all.length > 0;
-  $("empty").textContent = editor.value.trim() ? "Kurallar bir sorun bulmadı." : "Rapor yazdıkça uyarılar burada görünür.";
+  $("empty").textContent = TEXTS[language()][editor.value.trim() ? "noIssues" : "noText"];
   $("issues").replaceChildren(...all.map((issue) => {
     const button = document.createElement("button");
     button.type = "button";
     const quote = document.createElement("strong");
     quote.className = issue.kind;
+    quote.lang = "tr";
     quote.textContent = editor.value.slice(issue.start, issue.end);
     const message = document.createElement("span");
-    message.textContent = issue.message;
+    message.textContent = issueMessage(issue);
     const source = document.createElement("small");
-    source.textContent = issue.kind === "ai" ? "Yapay zekâ" : "Kural";
+    source.textContent = TEXTS[language()][issue.kind];
     button.append(quote, message, source);
     button.dataset.start = issue.start;
     button.dataset.end = issue.end;
@@ -125,7 +228,7 @@ function markCurrent() {
 function setGhost(next) {
   ghost = next;
   $("accept").hidden = !ghost;
-  $("hint").textContent = ghost ? `Öneri ${SOURCES[ghost.source]} geldi. Esc ile kapatın.` : "";
+  say("hint", ghost?.source);
   draw();
 }
 
@@ -165,7 +268,7 @@ async function lint() {
       }
     } while (lintAgain);
   } catch (error) {
-    if (error.shown) $("hint").textContent = error.shown;
+    if (error.shown) say("hint", error.shown);
   } finally {
     linting = false;
   }
@@ -173,41 +276,36 @@ async function lint() {
 
 function setChecking(controller) {
   checking = controller;
-  $("check").textContent = controller ? "Durdur" : "Çelişki ara";
+  say("check", controller ? "stop" : "check");
 }
 
 function stopCheck(message) {
   if (!checking) return;
   checking.abort();
   setChecking(null);
-  $("check-status").textContent = message;
+  say("check-status", message);
   call("/api/semantic/cancel", {}).catch(() => {});
 }
 
 async function check() {
-  if (checking) return stopCheck("Kontrol durduruldu.");
+  if (checking) return stopCheck("stopped");
   const mine = new AbortController();
   setChecking(mine);
   ai = [];
   draw();
   drawIssues();
-  const status = $("check-status");
-  status.textContent = "Kontrol ediliyor. İlk seferde yarım dakika sürebilir.";
+  say("check-status", "checking");
   try {
     const result = await call("/api/semantic", { text: editor.value, context: context() }, mine.signal);
     if (checking !== mine) return;
     ai = result.issues;
     draw();
     drawIssues();
-    if (result.cancelled) status.textContent = "Kontrol yarıda kaldı. Yeniden deneyin.";
-    else if (!result.checked) status.textContent = "Kontrol için dolu bir Bulgular ve bir Sonuç bölümü gerekir.";
-    else {
-      const found = ai.length ? `${ai.length} olası çelişki bulundu.` : "Çelişki bulunmadı.";
-      const failed = result.failed ? ` ${result.failed} cümle kontrol edilemedi.` : "";
-      status.textContent = `${result.checked - result.failed} Sonuç cümlesi kontrol edildi. ${found}${failed}`;
-    }
+    if (result.cancelled) say("check-status", "cancelled");
+    else if (!result.checked) say("check-status", "needSections");
+    else say("check-status", "checked", result.checked - result.failed, ai.length, result.failed);
   } catch (error) {
-    if (checking === mine) status.textContent = error.shown || "Kontrol tamamlanamadı.";
+    if (checking === mine) say("check-status", error.shown ?? "cancelled");
   } finally {
     if (checking === mine) setChecking(null);
   }
@@ -227,14 +325,14 @@ async function suggest() {
   setGhost(null);
   if (at !== editor.selectionEnd) return;
   const waiting = setTimeout(() => {
-    if (mine === suggestId && $("model").checked) $("hint").textContent = "Yapay zekâ öneri hazırlıyor…";
+    if (mine === suggestId && $("model").checked) say("hint", "waiting");
   }, 350);
   try {
     const { suggestion } = await call("/api/suggest", { text, cursor: at, context: context() });
     if (mine !== suggestId) return;
     setGhost(suggestion && editor.value === text && editor.selectionStart === at ? { ...suggestion, at } : null);
   } catch (error) {
-    if (mine === suggestId) $("hint").textContent = error.shown || "";
+    if (mine === suggestId) say("hint", error.shown);
   } finally {
     clearTimeout(waiting);
   }
@@ -275,8 +373,8 @@ function changed(event) {
   rules = moveFlags(rules, lastText, text);
   ai = moveFlags(ai, lastText, text);
   if (text !== lastText) {
-    if (checking) stopCheck("Metin değiştiği için kontrol durduruldu.");
-    else if ($("check-status").textContent) $("check-status").textContent = "Metin değişti. Yeniden kontrol edebilirsiniz.";
+    if (checking) stopCheck("stoppedByEdit");
+    else if ($("check-status").textContent && !$("check").disabled) say("check-status", "stale");
   }
   lastText = text;
   if (follows) setGhost({ ...ghost, text: ghost.text.slice(typed.length), at });
@@ -326,13 +424,13 @@ $("model").addEventListener("change", async () => {
   const box = $("model");
   const wanted = box.checked;
   box.disabled = true;
-  $("hint").textContent = wanted ? "Model yükleniyor…" : "";
+  say("hint", wanted && "loading");
   try {
     await call("/api/model", { enabled: wanted });
-    $("hint").textContent = wanted ? "Model hazır. Öneriler 1–3 saniye sürebilir." : "";
+    say("hint", wanted && "ready");
   } catch (error) {
     box.checked = !wanted;
-    $("hint").textContent = error.shown || "";
+    say("hint", error.shown);
   }
   box.disabled = false;
 });
@@ -350,26 +448,38 @@ function loadSample(id) {
 }
 $("sample").addEventListener("change", () => {
   const edited = editor.value.trim() && editor.value !== loaded;
-  if (edited && !confirm("Yazdığınız metin silinecek. Devam edilsin mi?")) {
+  if (edited && !confirm(TEXTS[language()].replace)) {
     $("sample").value = samples.find((s) => s.text === loaded)?.id ?? "";
     return;
   }
   loadSample($("sample").value);
 });
 
+$("language").addEventListener("click", () => {
+  setLanguage(language() === "tr" ? "en" : "tr");
+  // The address remembers the choice (#en), so a reload or bookmark keeps it.
+  history.replaceState(null, "", language() === "en" ? "#en" : location.pathname);
+});
+say("check", "check");
+setLanguage(location.hash === "#en" ? "en" : "tr");
+
 call("/api/setup").then((setup) => {
   samples = setup.samples;
-  $("sample").append(...samples.map((s) => new Option(s.name, s.id)));
+  $("sample").append(...samples.map((s) => {
+    const option = new Option(s.name, s.id);
+    option.dataset.en = SAMPLES_EN[s.id] ?? s.name;
+    return option;
+  }));
+  setLanguage(language());
   $("model").checked = setup.model.enabled;
   if (!setup.model.installed) {
     $("model").disabled = true;
-    $("model").nextElementSibling.textContent += " (model kurulu değil)";
+    $("model-missing").hidden = false;
   }
   if (!setup.semantic.installed) {
     $("check").disabled = true;
-    $("check-status").textContent = "Model bu bilgisayarda kurulu değil. Kurulum adımları: src/README.md";
+    say("check-status", "notInstalled");
   }
   $("sample").value = samples[0].id;
   loadSample(samples[0].id);
 }).catch(() => {});
-drawIssues();

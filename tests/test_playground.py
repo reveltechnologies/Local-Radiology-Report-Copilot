@@ -10,6 +10,8 @@ import pytest
 from autocomplete.model import ModelUnavailable
 from core.types import ReportContext
 from linter import Linter
+from linter.rules import laterality, measurements, negation, sex_anatomy
+from linter.semantic import RULE_ID as SEMANTIC_ID
 from linter.semantic import SemanticChecker
 from playground.samples import SAMPLES
 from playground.server import STATIC_DIR, make_server
@@ -204,6 +206,27 @@ def test_semantic_failures_are_not_reported_as_all_clear(serve) -> None:
     client = serve(load_semantic=lambda: SemanticChecker(BrokenJudge()))
     _, data = client.post("/api/semantic", {"text": SAMPLES[1].text, "context": CTX})
     assert data == {"issues": [], "checked": 2, "failed": 2, "cancelled": False}
+
+
+# --- English switch ---------------------------------------------------------------
+
+def test_every_rule_and_sample_has_an_english_text() -> None:
+    script = (STATIC_DIR / "app.js").read_text(encoding="utf-8")
+    rules = re.search(r"const RULES_EN = \{(.*?)\n\};", script, re.S).group(1)
+    assert set(re.findall(r"^  (\w+):", rules, re.M)) == {
+        laterality.RULE_ID, negation.RULE_ID, sex_anatomy.RULE_ID, measurements.UNIT_ID, measurements.RANGE_ID, SEMANTIC_ID,
+    }
+    names = re.search(r"const SAMPLES_EN = \{(.*?)\n\};", script, re.S).group(1)
+    assert set(re.findall(r"^  (\w+):", names, re.M)) == {s.id for s in SAMPLES}
+
+
+def test_both_languages_have_the_same_texts() -> None:
+    script = (STATIC_DIR / "app.js").read_text(encoding="utf-8")
+    turkish, english = (
+        re.findall(r"^    (\w+):", re.search(rf"^  {lang}: \{{\n(.*?)^  \}},", script, re.S | re.M).group(1), re.M)
+        for lang in ("tr", "en")
+    )
+    assert turkish == english and len(turkish) > 20
 
 
 # --- privacy ----------------------------------------------------------------------

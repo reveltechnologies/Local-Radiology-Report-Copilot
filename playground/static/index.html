@@ -12,43 +12,46 @@
 <body>
 <header>
   <div>
-    <h1>Rapor deneme sayfası</h1>
-    <p>Her şey bu bilgisayarda çalışır, yazdıklarınız kaydedilmez. Gerçek hasta verisi girmeyin.</p>
+    <h1 data-en="Report test page">Rapor deneme sayfası</h1>
+    <p data-en="Everything runs on this computer and nothing you type is saved. Do not enter real patient data.">Her şey bu bilgisayarda çalışır, yazdıklarınız kaydedilmez. Gerçek hasta verisi girmeyin.</p>
   </div>
-  <label class="field">Örnek rapor
-    <select id="sample"><option value="">Boş sayfa</option></select>
-  </label>
+  <div class="tools">
+    <label class="field"><span data-en="Sample report">Örnek rapor</span>
+      <select id="sample"><option value="" data-en="Empty page">Boş sayfa</option></select>
+    </label>
+    <button id="language" type="button"></button>
+  </div>
 </header>
 
 <p id="offline" class="offline" role="alert" hidden>
-  Sunucuya ulaşılamıyor. Terminalde <code>python -m playground</code> komutunu yeniden çalıştırın.
+  <span data-en="The server is not running. Start it again in the terminal:">Sunucuya ulaşılamıyor. Terminalde yeniden başlatın:</span> <code>python -m playground</code>
 </p>
 
 <main>
-  <section class="work" aria-label="Rapor">
+  <section>
     <div class="settings">
-      <label class="field">Hasta cinsiyeti
+      <label class="field"><span data-en="Patient sex">Hasta cinsiyeti</span>
         <select id="patient_sex">
-          <option value="">Belirtilmedi</option><option value="F">Kadın</option><option value="M">Erkek</option>
+          <option value="" data-en="Not given">Belirtilmedi</option><option value="F" data-en="Female">Kadın</option><option value="M" data-en="Male">Erkek</option>
         </select>
       </label>
-      <label class="field">İnceleme
+      <label class="field"><span data-en="Scan type">İnceleme</span>
         <select id="modality">
-          <option value="">Belirtilmedi</option><option>BT</option><option>MR</option><option>US</option>
+          <option value="" data-en="Not given">Belirtilmedi</option><option value="BT" data-en="CT (BT)">BT</option><option>MR</option><option>US</option>
         </select>
       </label>
-      <label class="field">Bölge
+      <label class="field"><span data-en="Body part">Bölge</span>
         <select id="body_part">
-          <option value="">Belirtilmedi</option><option value="abdomen">Abdomen</option><option value="toraks">Toraks</option>
+          <option value="" data-en="Not given">Belirtilmedi</option><option value="abdomen">Abdomen</option><option value="toraks" data-en="Thorax">Toraks</option>
         </select>
       </label>
-      <label class="check"><input type="checkbox" id="model"> <span>Yapay zekâ ile tamamla</span></label>
+      <label class="check"><input type="checkbox" id="model"> <span><span data-en="AI autocomplete">Yapay zekâ ile tamamla</span><span id="model-missing" data-en=" (model not installed)" hidden> (model kurulu değil)</span></span></label>
     </div>
 
     <div class="sheet">
       <div class="stack">
-        <div id="view" class="layer" aria-hidden="true"></div>
-        <textarea id="editor" class="layer" aria-label="Rapor metni" aria-describedby="hint"
+        <div id="view" class="layer" lang="tr" aria-hidden="true"></div>
+        <textarea id="editor" class="layer" lang="tr" aria-label="Rapor metni / Report text" aria-describedby="hint"
           spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"
           translate="no" data-gramm="false" data-enable-grammarly="false"></textarea>
       </div>
@@ -56,29 +59,34 @@
 
     <div class="hint">
       <span id="hint" role="status"></span>
-      <button id="accept" type="button" hidden>Kabul et <kbd>Tab</kbd></button>
+      <button id="accept" type="button" hidden><span data-en="Accept">Kabul et</span> <kbd>Tab</kbd></button>
     </div>
 
     <details open>
-      <summary>Nasıl denenir?</summary>
-      <ol>
+      <summary data-en="How to try it">Nasıl denenir?</summary>
+      <ol data-lang="tr">
         <li>Bulgular bölümünde yeni bir satıra <q>Karaciğer boyutu</q> ve bir boşluk yazın. Gri öneriyi <kbd>Tab</kbd> ile kabul edin.</li>
         <li><q>Sağ akciğer üst</q> ve bir boşluk yazın. Ölçüyü size bırakır: <kbd>Tab</kbd> ile kabul edince <q>___</q> seçilir.</li>
         <li>Sonuç bölümündeki <q>Sol</q> sözcüğünü <q>Sağ</q> yapın. Taraf uyarısı kaybolur.</li>
+      </ol>
+      <ol data-lang="en">
+        <li>Under Bulgular (findings), start a new line and type <q lang="tr">Karaciğer boyutu</q> (liver size) and a space. Press <kbd>Tab</kbd> to accept the grey suggestion.</li>
+        <li>Type <q lang="tr">Sağ akciğer üst</q> (right lung, upper) and a space. The measurement is left to you: after <kbd>Tab</kbd>, the <q>___</q> is selected.</li>
+        <li>Under Sonuç (conclusion), change <q lang="tr">Sol</q> (left) to <q lang="tr">Sağ</q> (right). The side warning disappears.</li>
       </ol>
     </details>
   </section>
 
   <aside>
     <section aria-labelledby="semantic-title">
-      <h2 id="semantic-title">Yapay zekâ kontrolü</h2>
-      <p class="note">Sonuç bölümünü anlam olarak Bulgular ile karşılaştırır. Deneyseldir: testlerde yaklaşık her dört uyarıdan biri yanlıştı.</p>
+      <h2 id="semantic-title" data-en="AI check">Yapay zekâ kontrolü</h2>
+      <p class="note" data-en="Compares the meaning of Sonuç (conclusion) with Bulgular (findings). Experimental: in tests, about one warning in four was wrong.">Sonuç bölümünü anlam olarak Bulgular ile karşılaştırır. Deneyseldir: testlerde yaklaşık her dört uyarıdan biri yanlıştı.</p>
       <button id="check" type="button" class="primary">Çelişki ara</button>
       <p id="check-status" class="note" role="status"></p>
     </section>
 
     <section aria-labelledby="issues-title">
-      <h2 id="issues-title">Uyarılar <span id="count"></span></h2>
+      <h2 id="issues-title"><span data-en="Warnings">Uyarılar</span> <span id="count"></span></h2>
       <p id="empty" class="note"></p>
       <ul id="issues"></ul>
     </section>
