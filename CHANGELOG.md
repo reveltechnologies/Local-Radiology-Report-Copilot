@@ -35,6 +35,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `linter.configure_semantic()` and `linter.semantic_check()`, separate from `lint()`, so the model never runs on every keystroke.
 - Model state is saved after the fixed instructions and after each Bulgular, so a new Sonuç sentence only costs its own tokens (llama.cpp cannot reuse part of a prompt for the hybrid Qwen3.5 architecture).
 - New injected error type `reworded_contradiction` (Sonuç asserts a negated finding in other words) and `python -m eval.semantic` for Layer 2 precision, recall, false flags and timing.
+- Playground (`python -m playground`): a local web page for trying autocomplete and both linter layers by hand, with synthetic sample reports. Standard library only, reachable from this computer only, saves and logs no report text.
+- `failed` count in the Layer 2 statistics, so a sentence the model could not check is not shown as free of contradictions.
 
 ### Changed
 - Phase 6 model in CLAUDE.md: Qwen3.5-2B instruct instead of Gemma 4 E4B-it, which is now the last fallback.

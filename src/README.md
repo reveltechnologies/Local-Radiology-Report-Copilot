@@ -214,6 +214,25 @@ issues = linter.semantic_check(report, context, final=True)  # when the report i
 - `semantic_check` is an addition to the interface contract; agree on it with the editor
   side.
 
+## Playground (`playground/`, at the repository root)
+
+A local web page for trying everything by hand. It is a test tool, not the report editor.
+
+```bash
+python -m playground          # opens http://127.0.0.1:8765/ ; Ctrl+C stops it
+```
+
+- Needs only Python 3.11+. Without the models, templates, history and Layer 1 work, and
+  the two model features are greyed out.
+- Ghost text with Tab to accept and Esc to dismiss; after accepting, the first `___` is
+  selected and Tab jumps to the next one. Layer 1 flags update on every keystroke;
+  Layer 2 runs from a button. History comes from generated synthetic reports.
+- Only this computer can reach it. Nothing is saved, request logging is off, errors
+  print only their type, and the page loads nothing from outside. Use synthetic or
+  anonymized text only.
+- `playground/static/app.js` also shows one way for an editor to call the functions,
+  with UTF-16 offsets converted in `playground/service.py`.
+
 ## Evaluation (`eval/`, at the repository root)
 
 ```bash

@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Rapor deneme sayfası</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23156b73'/%3E%3Cpath d='M4 5h8M4 8h5' stroke='white' stroke-width='1.6'/%3E%3Cpath d='M4 11.5q1-1.5 2 0t2 0 2 0 2 0' stroke='%23ffc46b' fill='none' stroke-width='1.3'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Rapor deneme sayfası</h1>
+    <p>Her şey bu bilgisayarda çalışır, yazdıklarınız kaydedilmez. Gerçek hasta verisi girmeyin.</p>
+  </div>
+  <label class="field">Örnek rapor
+    <select id="sample"><option value="">Boş sayfa</option></select>
+  </label>
+</header>
+
+<p id="offline" class="offline" role="alert" hidden>
+  Sunucuya ulaşılamıyor. Terminalde <code>python -m playground</code> komutunu yeniden çalıştırın.
+</p>
+
+<main>
+  <section class="work" aria-label="Rapor">
+    <div class="settings">
+      <label class="field">Hasta cinsiyeti
+        <select id="patient_sex">
+          <option value="">Belirtilmedi</option><option value="F">Kadın</option><option value="M">Erkek</option>
+        </select>
+      </label>
+      <label class="field">İnceleme
+        <select id="modality">
+          <option value="">Belirtilmedi</option><option>BT</option><option>MR</option><option>US</option>
+        </select>
+      </label>
+      <label class="field">Bölge
+        <select id="body_part">
+          <option value="">Belirtilmedi</option><option value="abdomen">Abdomen</option><option value="toraks">Toraks</option>
+        </select>
+      </label>
+      <label class="check"><input type="checkbox" id="model"> <span>Yapay zekâ ile tamamla</span></label>
+    </div>
+
+    <div class="sheet">
+      <div class="stack">
+        <div id="view" class="layer" aria-hidden="true"></div>
+        <textarea id="editor" class="layer" aria-label="Rapor metni" aria-describedby="hint"
+          spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"
+          translate="no" data-gramm="false" data-enable-grammarly="false"></textarea>
+      </div>
+    </div>
+
+    <div class="hint">
+      <span id="hint" role="status"></span>
+      <button id="accept" type="button" hidden>Kabul et <kbd>Tab</kbd></button>
+    </div>
+
+    <details open>
+      <summary>Nasıl denenir?</summary>
+      <ol>
+        <li>Bulgular bölümünde yeni bir satıra <q>Karaciğer boyutu</q> ve bir boşluk yazın. Gri öneriyi <kbd>Tab</kbd> ile kabul edin.</li>
+        <li><q>Sağ akciğer üst</q> ve bir boşluk yazın. Ölçüyü size bırakır: <kbd>Tab</kbd> ile kabul edince <q>___</q> seçilir.</li>
+        <li>Sonuç bölümündeki <q>Sol</q> sözcüğünü <q>Sağ</q> yapın. Taraf uyarısı kaybolur.</li>
+      </ol>
+    </details>
+  </section>
+
+  <aside>
+    <section aria-labelledby="semantic-title">
+      <h2 id="semantic-title">Yapay zekâ kontrolü</h2>
+      <p class="note">Sonuç bölümünü anlam olarak Bulgular ile karşılaştırır. Deneyseldir: testlerde yaklaşık her dört uyarıdan biri yanlıştı.</p>
+      <button id="check" type="button" class="primary">Çelişki ara</button>
+      <p id="check-status" class="note" role="status"></p>
+    </section>
+
+    <section aria-labelledby="issues-title">
+      <h2 id="issues-title">Uyarılar <span id="count"></span></h2>
+      <p id="empty" class="note"></p>
+      <ul id="issues"></ul>
+    </section>
+  </aside>
+</main>
+</body>
+</html>

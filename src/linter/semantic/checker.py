@@ -52,6 +52,7 @@ class Stats:
     cache_hits: int = 0
     flagged: int = 0
     discarded: int = 0  # contradictions dropped because a quote was not in the report
+    failed: int = 0  # sentences without a usable answer (model error or cut-off output)
     seconds: list[float] = field(default_factory=list)  # per model call
 
 
@@ -92,7 +93,10 @@ class SemanticChecker:
                 answer = self._answer(findings, sentence.text, should_stop)
                 if should_stop is not None and should_stop():
                     return []
-                if answer is None or not answer.contradiction:
+                if answer is None:
+                    self.stats.failed += 1
+                    continue
+                if not answer.contradiction:
                     continue
                 source = find_quote(report, bulgular.body.start, bulgular.body.end, answer.findings_quote)
                 target = find_quote(report, sentence.start, sentence.end, answer.conclusion_quote)

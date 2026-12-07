@@ -1,0 +1,111 @@
+:root {
+  --desk: #e6ebec;
+  --sheet: #fcfdfd;
+  --ink: #17262b;
+  --soft: #526469;
+  --line: #c5cfd2;
+  --ghost: #6f8085;
+  --rule: #b45309;
+  --ai: #156b73;
+  --ai-tint: #156b7326;
+  --blank: #f2dfb5;
+  --select: #2f7fd140;
+  --on-ai: #fff;
+  --danger: #a3261d;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --desk: #11181b;
+    --sheet: #1a2327;
+    --ink: #dce5e7;
+    --soft: #9aabb0;
+    --line: #35444a;
+    --ghost: #84969c;
+    --rule: #f0a04b;
+    --ai: #62c3cb;
+    --ai-tint: #62c3cb30;
+    --blank: #57471f;
+    --select: #6aaef04d;
+    --on-ai: #0c1c1f;
+    --danger: #ff9a8f;
+  }
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0 auto;
+  max-width: 1240px;
+  padding: 24px clamp(16px, 3vw, 40px) 40px;
+  background: var(--desk);
+  color: var(--ink);
+  font: 15px/1.5 "Segoe UI", system-ui, sans-serif;
+}
+h1, h2, p, ul, ol { margin: 0; }
+h1 { font-size: 22px; font-weight: 600; line-height: 1.3; }
+h2, summary { font-size: 16px; font-weight: 600; }
+header { display: flex; flex-wrap: wrap; gap: 16px 32px; align-items: end; justify-content: space-between; margin-bottom: 24px; }
+header p, .note { color: var(--soft); }
+
+select, button { font: inherit; color: inherit; border: 1px solid var(--line); border-radius: 6px; background: var(--sheet); min-height: 36px; padding: 4px 10px; max-width: 100%; }
+button { cursor: pointer; }
+button:hover:enabled { border-color: var(--soft); }
+button:disabled { cursor: default; opacity: 0.55; }
+:is(select, button, input, summary):focus-visible { outline: 2px solid var(--ai); outline-offset: 2px; }
+.primary { background: var(--ai); border-color: var(--ai); color: var(--on-ai); font-weight: 600; padding-inline: 16px; }
+.field { display: grid; gap: 4px; color: var(--soft); font-size: 14px; min-width: 0; }
+.field select { font-size: 15px; color: var(--ink); }
+kbd { font: 600 12px/1 "Segoe UI", system-ui, sans-serif; border: 1px solid var(--line); border-radius: 4px; padding: 2px 5px; }
+.offline { margin-bottom: 16px; color: var(--danger); font-weight: 600; }
+
+main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 32px; align-items: start; }
+.settings { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: end; margin-bottom: 12px; }
+.check { display: flex; gap: 8px; align-items: center; min-height: 36px; }
+.check input { width: 18px; height: 18px; margin: 0; accent-color: var(--ai); }
+.check:has(:disabled) { color: var(--soft); }
+
+/* The textarea holds the real text but is transparent; #view, behind it, draws the text
+   with underlines and ghost text. Both must wrap alike: same font, padding and width. */
+.sheet { background: var(--sheet); border: 1px solid var(--line); border-radius: 8px; height: max(400px, calc(100vh - 390px)); overflow-y: auto; scrollbar-gutter: stable; }
+.sheet:focus-within { border-color: var(--ai); }
+.stack { display: grid; min-height: 100%; }
+.layer {
+  grid-area: 1 / 1;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  padding: 24px 28px 48px;
+  font: 17px/1.75 "Segoe UI", system-ui, sans-serif;
+  letter-spacing: 0;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  tab-size: 4;
+}
+textarea.layer { z-index: 1; height: 100%; resize: none; overflow: hidden; outline: 0; background: transparent; color: transparent; caret-color: var(--ink); }
+textarea::selection { background: var(--select); color: transparent; }
+.ghost { color: var(--ghost); }
+.blank { background: var(--blank); border-radius: 3px; }
+.rule { text-decoration: underline wavy var(--rule) 1.5px; text-underline-offset: 4px; text-decoration-skip-ink: none; }
+.ai { background: var(--ai-tint); box-shadow: 0 2px 0 var(--ai); }
+
+.hint { display: flex; gap: 12px; align-items: center; justify-content: space-between; min-height: 48px; color: var(--soft); }
+
+aside { display: grid; gap: 28px; }
+aside section { display: grid; gap: 10px; justify-items: start; }
+#count { color: var(--soft); font-weight: 400; }
+ul { list-style: none; padding: 0; display: grid; gap: 8px; width: 100%; }
+#issues button { display: grid; gap: 2px; width: 100%; padding: 10px 12px; text-align: left; overflow-wrap: anywhere; }
+#issues button[aria-current] { border-color: var(--ink); }
+#issues strong { font-weight: 600; justify-self: start; }
+#issues small { font-size: 13px; color: var(--soft); }
+#issues strong.rule { margin-bottom: 4px; }
+summary { cursor: pointer; }
+ol { padding-left: 20px; margin-top: 8px; display: grid; gap: 8px; color: var(--soft); }
+q { color: var(--ink); quotes: "“" "”"; }
+
+@media (max-width: 860px) {
+  main { grid-template-columns: minmax(0, 1fr); }
+  .sheet { height: 60vh; }
+  .layer { padding: 16px 16px 32px; }
+}
