@@ -1,11 +1,15 @@
 """Compare autocomplete models on held-out text: acceptance, latency and memory.
 
     python -m eval.model_compare --model qwen3.5-2b-base --synthetic 50
-    python -m eval.model_compare --model qwen3.5-2b-base --texts data/heldout
+    python -m eval.model_compare --model qwen3.5-2b-base --texts eval/heldout --examples 3
+    python -m eval.model_compare --model qwen3.5-2b-base --texts data/heldout --examples 3
 
 The harness walks through each held-out report, stops after every space that has at
 least three words before it on the line, and asks for a model suggestion using only the
 text before that point. It goes through the full pipeline, so the safety filter applies.
+
+`--examples N` gives the first N reports to the model as past reports and tests on the
+rest. Templates and history are not used, so this measures the model alone.
 
 - Coverage: share of stops where the model suggested something.
 - Acceptance: share of suggestions that match the real continuation word for word
@@ -23,6 +27,7 @@ import argparse
 import statistics
 import sys
 import time
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -30,7 +35,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 from autocomplete.model import CompletionModel, load_model  # noqa: E402
-from autocomplete.model_fallback import ModelCompleter  # noqa: E402
+from autocomplete.model_fallback import MIN_PROB, ModelCompleter  # noqa: E402
 from autocomplete.phrases import display_token  # noqa: E402
 from autocomplete.suggest import Autocompleter  # noqa: E402
 from core.types import ReportContext  # noqa: E402
@@ -108,8 +113,12 @@ def compare(
     context: ReportContext | None = None,
     max_cuts: int | None = None,
     context_chars: int = 1500,
+    min_prob: float = MIN_PROB,
+    examples: Sequence[str] = (),
 ) -> CompareResult:
-    engine = Autocompleter(model=ModelCompleter(model, context_chars=context_chars))
+    completer = ModelCompleter(model, context_chars=context_chars, min_prob=min_prob, examples=examples)
+    completer.warm_up()
+    engine = Autocompleter(model=completer)
     context = context or ReportContext()
     result = CompareResult()
     for text in texts:
@@ -139,6 +148,8 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=1000, help="seed for synthetic reports")
     parser.add_argument("--max-cuts", type=int, default=300, help="stop after this many stops")
     parser.add_argument("--context-chars", type=int, default=1500, help="report characters in the prompt")
+    parser.add_argument("--examples", type=int, default=0, help="use the first N reports as past reports")
+    parser.add_argument("--min-prob", type=float, default=MIN_PROB, help="stop before words less sure than this")
     parser.add_argument("--threads", type=int, default=None, help="CPU threads for llama.cpp")
     args = parser.parse_args()
 
@@ -147,17 +158,20 @@ def main() -> None:
         texts += [p.read_text(encoding="utf-8") for p in sorted(args.texts.glob("*.txt"))]
     if args.synthetic:
         texts += [r.text for r in generate_reports(args.synthetic, args.seed)]
+    examples, texts = texts[: args.examples], texts[args.examples :]
     if not texts:
-        parser.error("give --texts and/or --synthetic")
+        parser.error("give --texts and/or --synthetic, with more reports than --examples")
 
     before = current_rss_mb()
     model = load_model(args.model, n_threads=args.threads)
     after = current_rss_mb()
-    result = compare(model, texts, max_cuts=args.max_cuts, context_chars=args.context_chars)
+    result = compare(model, texts, max_cuts=args.max_cuts, context_chars=args.context_chars,
+                     min_prob=args.min_prob, examples=examples)
     result.rss_before_mb, result.rss_after_mb = before, after
     print(
         f"Model {args.model} on {len(texts)} held-out reports "
-        f"(context {args.context_chars} chars, threads {args.threads or 'default'})\n"
+        f"(context {args.context_chars} chars, threads {args.threads or 'default'}, "
+        f"{len(examples)} example reports, min prob {args.min_prob})\n"
     )
     print(result.summary())
 

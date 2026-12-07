@@ -11,6 +11,7 @@ import importlib.util
 import threading
 from collections.abc import Callable
 from dataclasses import asdict
+from pathlib import Path
 from typing import Any
 
 from autocomplete import Autocompleter, HistoryIndex, ModelCompleter, load_model, load_templates
@@ -26,11 +27,18 @@ from playground.samples import SAMPLES
 
 COMPLETION_MODEL = "qwen3.5-2b-base"
 HISTORY_REPORTS = 60  # synthetic reports that stand in for past reports
+EXAMPLE_REPORTS = 3
 
 
 def _installed(model_id: str) -> bool:
     file = DEFAULT_MODELS_DIR / load_registry()[model_id].file
     return file.is_file() and importlib.util.find_spec("llama_cpp") is not None
+
+
+def _example_reports() -> list[str]:
+    """Synthetic reports whose style the model imitates, standing in for past reports."""
+    folder = Path(__file__).resolve().parent.parent / "eval" / "heldout"
+    return [path.read_text(encoding="utf-8") for path in sorted(folder.glob("*.txt"))[:EXAMPLE_REPORTS]]
 
 
 def _synthetic_history() -> HistoryIndex:
@@ -88,7 +96,9 @@ class Playground:
         """Turn model suggestions on (loading the model the first time) or off."""
         with self._completer_lock:
             if enabled and self._completer is None:
-                self._completer = ModelCompleter(self._load_completion())
+                completer = ModelCompleter(self._load_completion(), examples=_example_reports())
+                completer.warm_up()
+                self._completer = completer
             self._engine.model = self._completer if enabled else None
         self._loop.call_soon_threadsafe(self._scheduler.cancel)
         return {"enabled": enabled}

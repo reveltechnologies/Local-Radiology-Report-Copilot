@@ -22,7 +22,7 @@ SECRET = "Gizlikelime"
 
 
 class FakeCompletion:
-    def complete(self, prompt, *, max_tokens, stop, should_stop=None):
+    def complete(self, prompt, *, max_tokens, stop, should_stop=None, **kwargs):
         return " boyuttadır."
 
 

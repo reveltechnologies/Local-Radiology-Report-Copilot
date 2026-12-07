@@ -40,6 +40,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `failed` count in the Layer 2 statistics, so a sentence the model could not check is not shown as free of contradictions.
 
 ### Changed
+- Model suggestions are faster: the model keeps what it has read and only reads new words, instead of the whole report each time.
+- Model suggestions are more accurate: the model imitates a few example reports and stays silent when unsure. On new synthetic reports (`eval/heldout/`), fully correct suggestions rose from 10% to 85%, offered at 44% of the stops.
+- `eval.model_compare` has `--examples` and `--min-prob`.
 - Phase 6 model in CLAUDE.md: Qwen3.5-2B instruct instead of Gemma 4 E4B-it, which is now the last fallback.
 
 ## [1.0.0] - 2026-10-24

@@ -17,8 +17,8 @@ class FakeModel:
     output: str
     calls: list[dict] = field(default_factory=list)
 
-    def complete(self, prompt: str, *, max_tokens: int, stop: tuple[str, ...], should_stop=None) -> str:
-        self.calls.append({"prompt": prompt, "max_tokens": max_tokens, "stop": stop})
+    def complete(self, prompt: str, *, max_tokens: int, stop: tuple[str, ...], should_stop=None, **kwargs) -> str:
+        self.calls.append({"prompt": prompt, "max_tokens": max_tokens, "stop": stop, **kwargs})
         return self.output
 
 
@@ -61,14 +61,56 @@ def test_min_words() -> None:
 
 def test_prompt_and_limits() -> None:
     model = FakeModel(" normaldir.")
-    engine = Autocompleter(model=ModelCompleter(model, context_chars=20))
+    engine = Autocompleter(model=ModelCompleter(model))
     text = "BULGULAR:\nKaraciğer normaldir. Dalak boyutu "
     engine.suggest(text, len(text), CTX)
     (call,) = model.calls
-    # The last 20 characters, without the trailing space (it hurts tokenization).
-    assert call["prompt"] == text[-20:].rstrip()
+    assert call["prompt"] == text.rstrip()  # a trailing space hurts tokenization
+    assert call["min_prob"] == 0.5  # unsure suggestions are not shown
     assert call["max_tokens"] == 15
     assert "\n" in call["stop"]
+
+
+def test_long_reports_keep_a_steady_start() -> None:
+    """The prompt must not slide with every letter, or nothing already read can be reused."""
+    model = FakeModel(" normaldir.")
+    completer = ModelCompleter(model, context_chars=100)
+    text = "Dalak normal boyutta ve homojen. " * 20
+    starts = set()
+    for cursor in range(400, 450):
+        completer.complete(text, cursor)
+        prompt = model.calls[-1]["prompt"]
+        assert 50 <= len(prompt) + 1 and len(prompt) <= 100
+        assert text[:cursor].rstrip().endswith(prompt)
+        starts.add(len(text[:cursor].rstrip()) - len(prompt))
+    assert len(starts) <= 2
+
+
+def test_past_reports_lead_the_prompt() -> None:
+    model = FakeModel(" normaldir.")
+    completer = ModelCompleter(model, examples=["Birinci rapor.\n", "İkinci rapor.", "x" * 5000], example_chars=100)
+    text = "Bulgular:\nDalak boyutu "
+    assert completer.complete(text, len(text)) == "normaldir."
+    (call,) = model.calls
+    lead = "Birinci rapor.\n\nİkinci rapor.\n\n"  # whole reports only; the long one does not fit
+    assert call["prompt"] == lead + text.rstrip()
+    # Read once and kept: the examples, the lines above, the words before the last one.
+    assert call["prefixes"] == (lead, lead + "Bulgular:\n", lead + "Bulgular:\nDalak")
+    assert all(call["prompt"].startswith(p) for p in call["prefixes"])
+
+
+def test_numbers_sides_and_negations_from_past_reports_stay_out() -> None:
+    examples = ["Bulgular:\nKaraciğer sol lobda 12 mm kist izlendi. Dalakta lezyon izlenmedi."]
+    assert ghost("Lezyon karaciğer ", " sol lobda 12 mm kist", examples=examples) == "___ lobda ___ mm kist"
+    assert ghost("Ayrıca dalakta ", " lezyon izlenmedi.", examples=examples) == "lezyon"
+
+
+def test_warm_up_reads_the_examples_once() -> None:
+    model = FakeModel("")
+    ModelCompleter(model).warm_up()
+    assert model.calls == []
+    ModelCompleter(model, examples=["Rapor."]).warm_up()
+    assert [c["prompt"] for c in model.calls] == ["Rapor.\n\nBulgular:"]
 
 
 # --- safety filter on model output ----------------------------------------------------
@@ -123,7 +165,7 @@ def test_empty_or_meaningless_output(output: str) -> None:
 
 def test_model_errors_do_not_break_suggest() -> None:
     class Broken:
-        def complete(self, prompt, *, max_tokens, stop, should_stop=None):
+        def complete(self, prompt, **kwargs):
             raise RuntimeError("model crashed")
 
     engine = Autocompleter(model=ModelCompleter(Broken()))

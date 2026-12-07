@@ -174,6 +174,96 @@ def test_prefix_snapshots_fall_back_to_the_whole_prompt(gguf: Path, fake_llama_c
     assert model._snapshots is None  # turned off after the first failure
 
 
+class ScriptedLlama:
+    """Stands in for llama-cpp-python: one token per character; plays a script of (text, prob)."""
+
+    def __init__(self, script):
+        self.script = script
+        self.read: list[int] = []  # sizes of the pieces of prompt that were read
+        self.state: list[int] = []
+        self.step = 0
+
+
+def scripted(gguf, monkeypatch, script) -> tuple[LlamaCppModel, ScriptedLlama]:
+    model = LlamaCppModel(gguf)
+    llama = ScriptedLlama(script)
+
+    def read(tokens):
+        llama.read.append(len(tokens))
+        llama.state = llama.state + list(tokens)
+
+    def best():
+        piece, prob = llama.script[min(llama.step, len(llama.script) - 1)]
+        llama.step += 1
+        return llama.step, piece.encode(), prob
+
+    monkeypatch.setattr(model, "_tokenize", lambda text: [ord(c) for c in text])
+    monkeypatch.setattr(model, "_reset", lambda: setattr(llama, "state", []))
+    monkeypatch.setattr(model, "_save", lambda: list(llama.state))
+    monkeypatch.setattr(model, "_load", lambda saved: setattr(llama, "state", list(saved)))
+    monkeypatch.setattr(model, "_eval", read)
+    monkeypatch.setattr(model, "_accept", lambda token: None)
+    monkeypatch.setattr(model, "_best_token", best)
+    return model, llama
+
+
+@pytest.mark.parametrize(
+    ("script", "expected"),
+    [
+        ([(" nor", 0.9), ("mal", 0.9), (" boy", 0.9), ("utta", 0.2)], " normal"),  # unsure word is dropped whole
+        ([(" nor", 0.3), ("mal", 0.9)], ""),
+        ([(" normal", 0.9), (".", 0.9), (" Dalak", 0.9)], " normal."),  # stops after the sentence
+        ([(" normal", 0.9), ("\n", 0.1)], " normal"),  # the end of the line is not a guess
+        ([(" a", 0.9), (" b", 0.9), (" c", 0.9), (" d", 0.9), (" e", 0.9)], " a b c"),  # last word may be cut off
+    ],
+)
+def test_only_confident_words_are_returned(gguf, fake_llama_cpp, monkeypatch, script, expected) -> None:
+    model, _ = scripted(gguf, monkeypatch, script)
+    assert model.complete("Dalak", max_tokens=4, stop=("\n",), min_prob=0.5) == expected
+
+
+def test_only_new_words_are_read(gguf, fake_llama_cpp, monkeypatch) -> None:
+    model, llama = scripted(gguf, monkeypatch, [("\n", 1.0)])
+
+    def ask(prompt, *prefixes):
+        llama.read.clear()
+        model.complete(prompt, max_tokens=4, stop=("\n",), min_prob=0.5, prefixes=prefixes)
+        assert "".join(map(chr, llama.state)) == prompt
+        return sum(llama.read)
+
+    assert ask("ornek dalak", "ornek", "ornek") == 11
+    assert ask("ornek dalak boyutu", "ornek", "ornek dalak") == 13  # no state after "ornek dalak" yet
+    assert ask("ornek dalak boyutu normal", "ornek", "ornek dalak boyutu") == 14  # from "ornek dalak"
+    assert ask("ornek dalak boyutu norm", "ornek", "ornek dalak boyutu") == 5
+    assert ask("ornek dalak x", "ornek", "ornek dalak") == 2  # after deleting a word
+
+
+def test_reading_can_be_interrupted_and_continues_later(gguf, fake_llama_cpp, monkeypatch) -> None:
+    model, llama = scripted(gguf, monkeypatch, [(" tamam", 1.0), ("\n", 1.0)])
+    prompt = "a" * 300
+    stop_after = lambda: len(llama.read) >= 2  # noqa: E731
+    options = {"max_tokens": 4, "stop": ("\n",), "min_prob": 0.5}
+    assert model.complete(prompt, should_stop=stop_after, **options) == ""
+    done = sum(llama.read)
+    assert 0 < done < 300
+    llama.read.clear()
+    assert model.complete(prompt, **options) == " tamam"
+    assert sum(llama.read) == 300 - done
+
+
+@pytest.mark.skipif(not os.environ.get("RUN_MODEL_TESTS"), reason="set RUN_MODEL_TESTS=1 (needs the weights)")
+def test_confident_completion_matches_plain_completion_with_the_real_model() -> None:
+    model = load_model("qwen3.5-2b-base")
+    text = "Bulgular:\nKaraciğer boyutu normal olup parankim"
+    plain = model.complete(text, max_tokens=12, stop=("\n",))
+    model._llm.reset()
+    for _ in range(2):  # the second time from saved state
+        careful = model.complete(
+            text, max_tokens=12, stop=("\n",), min_prob=1e-9, prefixes=("Bulgular:\n", "Bulgular:\nKaraciğer boyutu")
+        )
+        assert careful and plain.startswith(careful)
+
+
 @pytest.mark.skipif(not os.environ.get("RUN_MODEL_TESTS"), reason="set RUN_MODEL_TESTS=1 (needs the weights)")
 def test_prefix_snapshots_give_the_same_answer_with_the_real_model() -> None:
     from linter.semantic import GRAMMAR, build_prompt, prompt_prefixes

@@ -22,7 +22,7 @@ measurements, sides (sağ/sol) or negations from past reports.
 | 2 | History and template autocomplete | Done |
 | 3 | Layer 1 linter rules | Done (vocabulary and limits await radiologist review) |
 | 4 | Evaluation with injected errors | Done (synthetic data only) |
-| 5 | Model completion (llama.cpp, CPU) | In progress: Qwen3.5-2B-Base runs, but too slowly for ghost text at 15 tokens; decision pending |
+| 5 | Model completion (llama.cpp, CPU) | Works with Qwen3.5-2B-Base, about 1 s per suggestion; optional (synthetic evaluation only) |
 | 6 | Layer 2 semantic check | Done, off by default (synthetic evaluation only) |
 
 The editor is maintained separately by a teammate and calls this code through:
@@ -87,7 +87,7 @@ suggest(text, cursor, context)                # -> Suggestion | None
 - Only offered when the cursor is at the end of its line and the sentence is unfinished.
 - Speed: about 0.25 ms per call (p95) with 10,000 indexed sentences.
 
-#### Model fallback (phase 5, in progress)
+#### Model fallback (phase 5)
 
 Used only when templates and history find nothing. Not active until a model is
 installed and approved.
@@ -96,7 +96,9 @@ installed and approved.
 from autocomplete import Autocompleter, ModelCompleter, load_model, load_templates
 
 model = load_model("qwen3.5-2b-base")          # reads models/qwen3.5-2b-base-q4_k_m.gguf
-configure(Autocompleter(templates=load_templates(), history=history, model=ModelCompleter(model)))
+completer = ModelCompleter(model, examples=past_reports)   # a few anonymized reports to imitate
+completer.warm_up()                            # reads them once, about 5 s
+configure(Autocompleter(templates=load_templates(), history=history, model=completer))
 ```
 
 - `autocomplete/models.toml` lists the candidate models (Qwen3.5-2B-Base, Kumru-2B-Base,
@@ -121,19 +123,35 @@ configure(Autocompleter(templates=load_templates(), history=history, model=Model
   python -m eval.model_compare --model qwen3.5-2b-base --texts data/heldout   # anonymized only
   ```
 
-First measurements, Qwen3.5-2B-Base Q4_K_M on an i7-1255U laptop (CPU only, 4 threads),
-20 synthetic reports:
+- **Examples:** the prompt starts with a few past reports, so the model imitates their
+  style. They must be anonymized. The safety rules keep their numbers, sides and
+  negations out of suggestions, but other wording can be copied.
+- **Only when confident:** the model stops before the first word it gives less than 50%
+  probability (`min_prob`), so it often suggests nothing instead of guessing.
+- **Reads only new words:** llama.cpp cannot reuse part of a prompt with this hybrid
+  architecture, so the model state is saved after the examples, the lines above and the
+  words before the last one. Without this, every suggestion reads the whole report again
+  (1.5 s for a short report, 6-8 s for 1500 characters). An earlier version of this page
+  said that reading was nearly free; that was wrong.
 
-| | Value |
-| --- | --- |
-| Load time / RAM | 3.3 s / about 1.3 GB |
-| Generation speed | about 100 ms per token (prompt reading is nearly free) |
-| Latency per suggestion (15 tokens max) | p50 1.1–1.4 s, p95 2.3–2.8 s |
-| Acceptance (synthetic text) | 16–23% fully correct, about 0.9 matching words per suggestion |
+Results with Qwen3.5-2B-Base Q4_K_M on an i7-1255U (CPU only), 122 stops in 5 synthetic
+reports from `eval/heldout/`:
 
-Latency is too high for ghost text at 15 tokens. The prompt length barely matters; the
-token count does (5 tokens about 0.6 s, 8 tokens about 0.8 s). Acceptance on synthetic
-text says little about real reports.
+| | Suggests | Fully correct | Time (median / p95) |
+| --- | --- | --- | --- |
+| No examples, every guess shown | 65% | 10% | 0.7 / 1.3 s |
+| No examples, only when confident | 7% | 50% | 0.3 / 0.7 s |
+| 3 examples, every guess shown | 89% | 47% | 1.2 / 2.0 s |
+| **3 examples, only when confident (default)** | **44%** | **85%** | **0.6 / 1.4 s** |
+
+All rows already use the saved state; the 250 ms typing pause comes on top. The first
+suggestion after opening a report or jumping to another place is slower (3-7 s), because
+that text has not been read yet. RAM: about 1.4 GB plus up to 0.3 GB of saved states. The
+examples and the test reports have the same author and style, so expect less on real
+reports.
+
+The model suggests what is usual in the examples, not what is in the images. It can
+propose a finding (`dejeneratif değişiklikler`) that this patient does not have.
 
 Installing the model (Windows, CPU):
 

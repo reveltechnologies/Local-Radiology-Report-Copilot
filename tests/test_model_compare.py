@@ -1,5 +1,11 @@
 """Tests for the model comparison harness (acceptance, latency, memory)."""
 
+from pathlib import Path
+
+from core.normalize import turkish_lower
+from core.sections import parse_report
+from core.types import SectionKind
+from eval.generate import generate_reports
 from eval.model_compare import accepted_words, compare, cut_points
 from eval.resources import current_rss_mb
 
@@ -10,7 +16,7 @@ class OracleModel:
     def __init__(self, texts: list[str]):
         self.texts = texts
 
-    def complete(self, prompt, *, max_tokens, stop, should_stop=None):
+    def complete(self, prompt, *, max_tokens, stop, should_stop=None, **kwargs):
         for text in self.texts:
             i = text.find(prompt)
             if i != -1:
@@ -20,7 +26,7 @@ class OracleModel:
 
 
 class JunkModel:
-    def complete(self, prompt, *, max_tokens, stop, should_stop=None):
+    def complete(self, prompt, *, max_tokens, stop, should_stop=None, **kwargs):
         return " lorem ipsum dolor."
 
 
@@ -66,6 +72,22 @@ def test_summary_has_no_report_text() -> None:
     summary = compare(OracleModel(TEXTS), TEXTS).summary()
     assert "böbrek" not in summary
     assert "Acceptance" in summary
+
+
+def test_heldout_reports_share_no_sentence_with_the_example_sources() -> None:
+    """Otherwise the model could score by copying from its example reports."""
+    root = Path(__file__).resolve().parent
+    known = [r.text for r in generate_reports(300)]
+    known += [p.read_text(encoding="utf-8") for p in (root / "fixtures").glob("*.txt")]
+    known.append((root.parent / "src/autocomplete/templates.toml").read_text(encoding="utf-8"))
+    everything = turkish_lower("\n".join(known))
+    files = sorted((root.parent / "eval/heldout").glob("*.txt"))
+    assert len(files) >= 8
+    for path in files:
+        report = parse_report(path.read_text(encoding="utf-8"))
+        for section in report.sections_of(SectionKind.BULGULAR):
+            for sentence in section.sentences:
+                assert turkish_lower(sentence.text) not in everything, path.name
 
 
 def test_memory_is_measured() -> None:

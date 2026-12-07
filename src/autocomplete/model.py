@@ -25,6 +25,10 @@ _KEYS = {"id", "name", "source", "file", "license", "license_checked", "notes"}
 _REQUIRED = _KEYS - {"notes"}
 
 
+class _Stopped(Exception):
+    """should_stop() returned True while the prompt was being read."""
+
+
 class ModelUnavailable(RuntimeError):
     """The model cannot be used: missing package, missing weights or unchecked license."""
 
@@ -37,11 +41,15 @@ class CompletionModel(Protocol):
         max_tokens: int,
         stop: tuple[str, ...],
         should_stop: Callable[[], bool] | None = None,
+        min_prob: float = 0.0,
+        prefixes: Sequence[str] = (),
     ) -> str:
         """Continue `prompt`; return only the new text.
 
         `should_stop` is polled during generation; when it returns True the model stops
         early (the result is then discarded by the caller).
+        `min_prob`: stop before the first word the model is less sure of than this.
+        `prefixes`: leading parts of `prompt` that later prompts share (a speed hint).
         """
         ...
 
@@ -107,7 +115,8 @@ def load_model(
 class LlamaCppModel:
     """A GGUF model run by llama-cpp-python. Greedy decoding, so suggestions are repeatable."""
 
-    MAX_SNAPSHOTS = 4  # prompt prefix states kept in memory
+    MAX_SNAPSHOTS = 8  # prompt prefix states kept in memory, about 30 MB each
+    READ_CHUNK = 64  # tokens read between checks of should_stop (about half a second)
 
     def __init__(self, path: Path, *, n_ctx: int = 2048, n_threads: int | None = None, seed: int = 0):
         try:
@@ -132,7 +141,16 @@ class LlamaCppModel:
         max_tokens: int,
         stop: tuple[str, ...],
         should_stop: Callable[[], bool] | None = None,
+        min_prob: float = 0.0,
+        prefixes: Sequence[str] = (),
     ) -> str:
+        """Plain continuation, or with `min_prob` / `prefixes` the careful, faster one.
+
+        The careful one relies on llama-cpp-python internals (tested with 0.3.38) and
+        raises if they changed, rather than showing guesses the model is unsure of.
+        """
+        if min_prob > 0 or prefixes:
+            return self._complete_confident(prompt, max_tokens, stop, should_stop, min_prob, prefixes)
         result = self._llm.create_completion(
             prompt,
             max_tokens=max_tokens,
@@ -168,7 +186,9 @@ class LlamaCppModel:
         if prefixes and self._snapshots is not None:
             try:
                 tokens = self._tokenize(prompt)
-                self._restore_longest_prefix(tokens, prefixes)
+                self._read(tokens, prefixes, should_stop, to_end=False)
+            except _Stopped:
+                return ""
             except Exception:
                 # Relies on llama-cpp-python internals (tested with 0.3.38). If they
                 # changed, turn snapshots off and read the whole prompt instead.
@@ -195,30 +215,112 @@ class LlamaCppModel:
     def _tokenize(self, text: str) -> list[int]:
         return self._llm.tokenize(text.encode("utf-8"), special=True)
 
-    def _restore_longest_prefix(self, tokens: list[int], prefixes: Sequence[str]) -> None:
-        """Load the state after the longest prefix of `tokens`, computing missing ones."""
+    def _read(
+        self,
+        tokens: list[int],
+        prefixes: Sequence[str],
+        should_stop: Callable[[], bool] | None,
+        *,
+        to_end: bool,
+    ) -> None:
+        """Bring the model to the end of `tokens`, or of their longest prefix.
+
+        Starts from the longest saved state that fits and saves one after each prefix.
+        When stopped, it saves how far it got, so the next call continues from there.
+        """
+        if self._snapshots is None:
+            self._snapshots = OrderedDict()
         snapshots = self._snapshots
-        assert snapshots is not None
-        loaded: tuple[int, ...] | None = None
-        for prefix in sorted(prefixes, key=len):
-            key = tuple(self._tokenize(prefix))
-            if not 0 < len(key) < len(tokens) or tuple(tokens[: len(key)]) != key:
-                continue  # not a token prefix of this prompt
-            if key not in snapshots:
-                if loaded is None:
-                    self._llm.reset()
-                    done = 0
-                else:
-                    self._load(snapshots[loaded])
-                    done = len(loaded)
-                self._llm.eval(list(key[done:]))
-                snapshots[key] = self._save()
-                while len(snapshots) > self.MAX_SNAPSHOTS:
-                    snapshots.popitem(last=False)
-            snapshots.move_to_end(key)
-            loaded = key
-        if loaded is not None:
-            self._load(snapshots[loaded])
+        keys = {tuple(self._tokenize(p)) for p in prefixes if p}
+        keys = {k for k in keys if 0 < len(k) < len(tokens) and tuple(tokens[: len(k)]) == k}
+        targets = sorted(map(len, keys))
+        end = len(tokens) if to_end else max(targets, default=0)
+        # At least one token must be read again to get the model's next-word probabilities.
+        limit = end - 1 if to_end else end
+        start = max((k for k in snapshots if len(k) <= limit and tuple(tokens[: len(k)]) == k), key=len, default=())
+        if start:
+            self._load(snapshots[start])
+        else:
+            self._reset()
+        position = len(start)
+        for target in [t for t in targets if t > position] + [end]:
+            while position < target:
+                if should_stop is not None and should_stop():
+                    if position > len(start):
+                        self._keep(tuple(tokens[:position]))
+                    raise _Stopped
+                step = min(self.READ_CHUNK, target - position)
+                self._eval(tokens[position : position + step])
+                position += step
+            if position in targets and tuple(tokens[:position]) not in snapshots:
+                self._keep(tuple(tokens[:position]))
+        for key in sorted(keys, key=len):
+            if key in snapshots:
+                snapshots.move_to_end(key)
+
+    def _keep(self, key: tuple[int, ...]) -> None:
+        assert self._snapshots is not None
+        self._snapshots[key] = self._save()
+        while len(self._snapshots) > self.MAX_SNAPSHOTS:
+            self._snapshots.popitem(last=False)
+
+    def _complete_confident(
+        self,
+        prompt: str,
+        max_tokens: int,
+        stop: tuple[str, ...],
+        should_stop: Callable[[], bool] | None,
+        min_prob: float,
+        prefixes: Sequence[str],
+    ) -> str:
+        """Greedy continuation in whole words, ending before the first unsure word."""
+        try:
+            self._read(self._tokenize(prompt), prefixes, should_stop, to_end=True)
+        except _Stopped:
+            return ""
+        stops = [s.encode("utf-8") for s in stop]
+        done = b""  # finished words
+        word = b""  # the word being written
+        for _ in range(max_tokens):
+            if should_stop is not None and should_stop():
+                return ""
+            token, piece, prob = self._best_token()
+            if piece is None:  # end of text
+                return (done + word).decode("utf-8", "ignore")
+            cut = min((piece.find(s) for s in stops if s in piece), default=-1)
+            if cut == 0 or (piece[:1].isspace() and word.endswith((b".", b"!", b"?"))):
+                return (done + word).decode("utf-8", "ignore")
+            if piece[:1].isspace():
+                done, word = done + word, b""
+            if prob < min_prob:
+                return done.decode("utf-8", "ignore")
+            if cut > 0:  # such as ".\n" in one token
+                return (done + word + piece[:cut]).decode("utf-8", "ignore")
+            word += piece
+            self._accept(token)
+        return done.decode("utf-8", "ignore")  # the last word may be cut off
+
+    # Thin wrappers around llama-cpp-python internals.
+
+    def _reset(self) -> None:
+        self._llm.reset()
+
+    def _eval(self, tokens: list[int]) -> None:
+        self._llm.eval(tokens)
+
+    def _accept(self, token: int) -> None:
+        self._llm.eval([token])
+
+    def _best_token(self) -> tuple[int, bytes | None, float]:
+        """The most likely next token, its text (None at the end of the text), its probability."""
+        import numpy as np
+
+        logits = np.ctypeslib.as_array(self._llm._ctx.get_logits(), shape=(self._llm.n_vocab(),))
+        token = int(logits.argmax())
+        prob = 1.0 / float(np.exp(logits.astype(np.float64) - float(logits[token])).sum())
+        if token == self._llm.token_eos():
+            return token, None, prob
+        return token, self._llm.detokenize([token]), prob
 
     def _save(self) -> _Snapshot:
         import ctypes

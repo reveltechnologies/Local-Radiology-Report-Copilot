@@ -23,7 +23,7 @@ class SlowModel:
         self.calls = 0
         self.cancelled = 0
 
-    def complete(self, prompt, *, max_tokens, stop, should_stop=None):
+    def complete(self, prompt, *, max_tokens, stop, should_stop=None, **kwargs):
         self.calls += 1
         deadline = time.monotonic() + self.seconds
         while time.monotonic() < deadline:
