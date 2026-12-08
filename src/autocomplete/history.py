@@ -19,7 +19,7 @@ class HistoryIndex(PhraseIndex):
     carry something specific to one patient, are never suggested."""
 
     def __init__(self, *, min_count: int = 2, min_words: int = 3):
-        super().__init__(min_count=min_count, min_words=min_words, stop_at_negation=True)
+        super().__init__(min_count=min_count, min_words=min_words)
 
     def add_sentence(
         self, sentence: str, context: ReportContext, section: SectionKind | None = None

@@ -1,4 +1,4 @@
-"""Prefix index over whole sentences, shared by templates and history.
+"""Prefix index over whole sentences, and the word matching it shares with templates.
 
 Sentences are stored as tokens (split on whitespace). Tokens that hold a measurement
 (any digit), a side (sağ, sol, ...) or a `___` blank are masked: shown as `___` and
@@ -15,6 +15,7 @@ import re
 import unicodedata
 from bisect import bisect_left
 from collections import Counter
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 from core.lexicon import has_digit, is_negation_word, is_side_word
@@ -51,6 +52,10 @@ def display_token(token: str) -> str:
     return token
 
 
+def sentence_key(sentence: str) -> str:
+    return " ".join(token_key(t) for t in tokenize(sentence))
+
+
 def tokenize(text: str) -> list[str]:
     """Whitespace tokens of the NFC, typography-cleaned text (case kept)."""
     return normalize(text, lowercase=False).text.split()
@@ -69,6 +74,10 @@ class Query:
     complete: tuple[str, ...]  # keys of the finished tokens
     partial: str  # key of the token being typed, "" after a space
     section: SectionKind | None
+    earlier: tuple[str, ...] = ()  # keys of the section's other sentences, before the cursor
+    later: tuple[str, ...] = ()  # and after it
+    rest: tuple[str, ...] = ()  # keys of the sentence's tokens after the cursor (a gap)
+    space_follows: bool = False
 
     @property
     def key(self) -> str:
@@ -93,15 +102,14 @@ class PhraseIndex:
 
     min_count: a sentence must be seen this often (in the matching context) to be suggested.
     min_words: words typed in the current sentence before anything is suggested.
-    stop_at_negation: end the suggestion before a negation the user has not typed.
+    A suggestion ends before a negation the user has not typed.
     """
 
-    def __init__(self, *, min_count: int = 1, min_words: int = 3, stop_at_negation: bool = True):
+    def __init__(self, *, min_count: int = 1, min_words: int = 3):
         if min_count < 1 or min_words < 1:
             raise ValueError("min_count and min_words must be at least 1")
         self.min_count = min_count
         self.min_words = min_words
-        self.stop_at_negation = stop_at_negation
         self._entries: dict[str, _Entry] = {}
         self._sorted: list[str] | None = None
         self._display: dict[str, tuple[str, ...]] = {}
@@ -144,9 +152,11 @@ class PhraseIndex:
         while i < len(keys) and keys[i].startswith(prefix):
             key = keys[i]
             i += 1
+            if _PLACEHOLDER not in key and (key in query.earlier or key in query.later):
+                continue  # already in the report
             total = in_section = 0
             for (m, b, s), c in self._entries[key].counts.items():
-                if _compatible(m, modality) and _compatible(b, body_part):
+                if compatible(m, modality) and compatible(b, body_part):
                     total += c
                     if query.section is not None and s is query.section:
                         in_section += c
@@ -162,20 +172,10 @@ class PhraseIndex:
     def _remainder(self, key: str, query: Query) -> str | None:
         tokens = self._display_tokens(key)
         n = len(query.complete)
-        stop = len(tokens)
-        if self.stop_at_negation:
-            stop = next((i for i in self._entries[key].negations if i >= n), stop)
+        stop = next((i for i in self._entries[key].negations if i >= n), len(tokens))
         if stop <= n:
             return None
-        rest = " ".join(tokens[n + 1 : stop])
-        if query.partial:
-            head = tokens[n][len(query.partial) :]
-            text = head + (" " + rest if rest else "")
-        else:
-            text = " ".join(tokens[n:stop])
-        if not any(ch.isalpha() for ch in text.replace(BLANK, "")):
-            return None
-        return text
+        return ghost_text(tokens[n:stop], query.partial)
 
     def _keys(self) -> list[str]:
         if self._sorted is None:
@@ -190,5 +190,11 @@ class PhraseIndex:
         return tokens
 
 
-def _compatible(stored: str | None, wanted: str | None) -> bool:
+def ghost_text(tokens: Sequence[str], partial: str) -> str | None:
+    """The tokens without the typed start of the first one, or None if only blanks are left."""
+    text = " ".join(tokens)[len(partial) :]
+    return text if any(ch.isalpha() for ch in text.replace(BLANK, "")) else None
+
+
+def compatible(stored: str | None, wanted: str | None) -> bool:
     return stored is None or wanted is None or stored == wanted

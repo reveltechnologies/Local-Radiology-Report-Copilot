@@ -37,12 +37,12 @@
       </label>
       <label class="field"><span data-en="Scan type">İnceleme</span>
         <select id="modality">
-          <option value="" data-en="Not given">Belirtilmedi</option><option value="BT" data-en="CT (BT)">BT</option><option>MR</option><option>US</option>
+          <option value="" data-en="Not given">Belirtilmedi</option><option value="BT" data-en="CT (BT)">BT</option><option value="MR" data-en="MRI (MR)">MR</option><option value="US" data-en="Ultrasound (US)">US</option><option value="Röntgen" data-en="X-ray (Röntgen)">Röntgen</option>
         </select>
       </label>
       <label class="field"><span data-en="Body part">Bölge</span>
         <select id="body_part">
-          <option value="" data-en="Not given">Belirtilmedi</option><option value="abdomen">Abdomen</option><option value="toraks" data-en="Thorax">Toraks</option>
+          <option value="" data-en="Not given">Belirtilmedi</option><option value="abdomen">Abdomen</option><option value="toraks" data-en="Thorax">Toraks</option><option value="pelvis">Pelvis</option><option value="diz" data-en="Knee (diz)">Diz</option>
         </select>
       </label>
       <label class="check"><input type="checkbox" id="model"> <span><span data-en="AI autocomplete">Yapay zekâ ile tamamla</span><span id="model-missing" data-en=" (model not installed)" hidden> (model kurulu değil)</span></span></label>
@@ -68,11 +68,13 @@
         <li>Bulgular bölümünde yeni bir satıra <q>Karaciğer boyutu</q> ve bir boşluk yazın. Gri öneriyi <kbd>Tab</kbd> ile kabul edin.</li>
         <li><q>Sağ akciğer üst</q> ve bir boşluk yazın. Ölçüyü size bırakır: <kbd>Tab</kbd> ile kabul edince <q>___</q> seçilir.</li>
         <li>Sonuç bölümündeki <q>Sol</q> sözcüğünü <q>Sağ</q> yapın. Taraf uyarısı kaybolur.</li>
+        <li>İncelemeyi <q>US</q>, bölgeyi <q>Abdomen</q> yapın ve metni silin. <q>Bulgular:</q> yazıp <kbd>Enter</kbd>'a basın, sonra <q>Karaciğer</q> yazın. Cümle bitince <kbd>Enter</kbd>'a basın: sıradaki organ önerilir.</li>
       </ol>
       <ol data-lang="en">
         <li>Under Bulgular (findings), start a new line and type <q lang="tr">Karaciğer boyutu</q> (liver size) and a space. Press <kbd>Tab</kbd> to accept the grey suggestion.</li>
         <li>Type <q lang="tr">Sağ akciğer üst</q> (right lung, upper) and a space. The measurement is left to you: after <kbd>Tab</kbd>, the <q>___</q> is selected.</li>
         <li>Under Sonuç (conclusion), change <q lang="tr">Sol</q> (left) to <q lang="tr">Sağ</q> (right). The side warning disappears.</li>
+        <li>Set the scan type to Ultrasound and the body part to Abdomen, and delete the text. Type <q lang="tr">Bulgular:</q>, press <kbd>Enter</kbd> and type <q lang="tr">Karaciğer</q> (liver). When the sentence is finished, press <kbd>Enter</kbd>: the next organ is suggested.</li>
       </ol>
     </details>
   </section>

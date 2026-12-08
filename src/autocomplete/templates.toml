@@ -1,10 +1,113 @@
-# Example report templates for Tab autocompletion.
+# Sentence list for Tab autocompletion. The format is described in templates.py.
 #
-# These are synthetic placeholders written to exercise the code. They have NOT been
-# reviewed by a radiologist: replace them with templates the team approves.
+# DRAFT: NOT REVIEWED BY A RADIOLOGIST. The sentences were written for this project; they
+# are not copied from patient reports. Wording, order and which "izlenmedi" (not seen)
+# sentences are acceptable need a radiologist's approval before real use.
 #
-# Fields: text (required), modality, body_part, section (klinik_bilgi, teknik,
-# bulgular, sonuc). "___" marks a blank for the radiologist to fill in.
+# "|" ends the topic. After a finished sentence only the next topic is suggested.
+# "___" is a blank for the radiologist to fill in. Keep each list in report order.
+
+# --- Ultrasound ---
+
+[[template]]
+modality = "US"
+body_part = "abdomen"
+section = "bulgular"
+texts = [
+  "Karaciğer | boyutu ve konturları normal olup parankim ekosu homojendir.",
+  "Karaciğer parankiminde | fokal lezyon izlenmedi.",
+  "İntrahepatik ve ekstrahepatik safra yolları | normal genişliktedir.",
+  "Safra kesesi | normal boyutta olup duvar kalınlığı normaldir.",
+  "Safra kesesi lümeninde | taş veya çamur izlenmedi.",
+  "Koledok | normal genişliktedir.",
+  "Portal ven | normal çapta olup açıktır.",
+  "Pankreas | görülebilen kesimlerinde normal boyut ve ekodadır.",
+  "Dalak | boyutu normal olup parankim ekosu homojendir.",
+  "Her iki böbrek | normal boyut ve lokalizasyonda olup parankim kalınlıkları normaldir.",
+  "Her iki böbrek toplayıcı sisteminde | dilatasyon veya taş izlenmedi.",
+  "Abdominal aorta | görülebilen kesimlerinde normal çaptadır.",
+  "Paraaortik alanda | patolojik boyutta lenf nodu izlenmedi.",
+  "Mesane | yeterli dolulukta olup duvar kalınlığı normaldir.",
+  "Batın içinde | serbest sıvı izlenmedi.",
+]
+
+[[template]]
+modality = "US"
+body_part = "pelvis"
+section = "bulgular"
+sex = "F"
+texts = [
+  "Mesane | yeterli dolulukta olup duvar kalınlığı normaldir.",
+  "Uterus | normal boyutlarda olup miyometrium ekosu homojendir.",
+  "Endometrium kalınlığı | ___ mm olarak ölçüldü.",
+  "Her iki over | normal boyut ve ekodadır.",
+  "Her iki adneksiyel alanda | kitle izlenmedi.",
+  "Douglas boşluğunda | serbest sıvı izlenmedi.",
+]
+
+[[template]]
+modality = "US"
+body_part = "pelvis"
+section = "bulgular"
+sex = "M"
+texts = [
+  "Mesane | yeterli dolulukta olup duvar kalınlığı normaldir.",
+  "Mesane lümeninde | taş veya kitle izlenmedi.",
+  "Prostat | boyutları normal olup parankim ekosu homojendir.",
+  "Prostat hacmi | ___ cc olarak ölçüldü.",
+  "Seminal veziküller | simetrik ve normal görünümdedir.",
+]
+
+# --- Knee MRI ---
+
+[[template]]
+modality = "MR"
+body_part = "diz"
+section = "bulgular"
+texts = [
+  "Medial menisküs | normal morfoloji ve sinyal özelliğindedir.",
+  "Lateral menisküs | normal morfoloji ve sinyal özelliğindedir.",
+  "Ön çapraz bağ | normal kalınlık ve sinyal özelliğinde olup bütünlüğü korunmuştur.",
+  "Arka çapraz bağ | normal kalınlık ve sinyal özelliğinde olup bütünlüğü korunmuştur.",
+  "Medial kollateral bağ | normal kalınlık ve sinyal özelliğindedir.",
+  "Lateral kollateral bağ | normal kalınlık ve sinyal özelliğindedir.",
+  "Kuadriseps tendonu | normal kalınlık ve sinyal özelliğindedir.",
+  "Patellar tendon | normal kalınlık ve sinyal özelliğindedir.",
+  "Patella | normal konumdadır.",
+  "Patellofemoral eklem | ilişkisi normaldir.",
+  "Eklem kıkırdakları | normal kalınlık ve sinyal özelliğindedir.",
+  "Kemik iliği | sinyal intensitesi normaldir.",
+  "Kemik yapılarda | kırık hattı izlenmedi.",
+  "Eklem içinde | patolojik miktarda sıvı izlenmedi.",
+  "Hoffa yağ yastığı | normal sinyal özelliğindedir.",
+  "Popliteal fossada | kist izlenmedi.",
+  "Periartiküler yumuşak dokular | normal görünümdedir.",
+]
+
+# --- Chest X-ray ---
+
+[[template]]
+modality = "Röntgen"
+body_part = "toraks"
+section = "bulgular"
+texts = [
+  "Trakea | orta hattadır.",
+  "Mediasten | normal genişliktedir.",
+  "Kalp gölgesi | normal boyut ve konfigürasyondadır.",
+  "Kardiyotorasik oran | normal sınırlardadır.",
+  "Aort topuzu | normal görünümdedir.",
+  "Her iki hilus | normal boyut ve dansitededir.",
+  "Her iki akciğerin | havalanması normaldir.",
+  "Akciğer parankiminde | infiltrasyon veya kitle izlenmedi.",
+  "Pulmoner vasküler yapılar | normal görünümdedir.",
+  "Kostofrenik sinüsler | açıktır.",
+  "Plevral aralıklarda | sıvı veya serbest hava izlenmedi.",
+  "Diyafragma konturları | düzgündür.",
+  "Kemik yapılar | normal görünümdedir.",
+  "Yumuşak dokular | normal görünümdedir.",
+]
+
+# --- CT and general ---
 
 [[template]]
 text = "Kontrastsız ve IV kontrastlı abdomen BT incelemesi yapıldı."
@@ -19,15 +122,15 @@ body_part = "abdomen"
 section = "bulgular"
 
 [[template]]
+text = "Batın içi serbest sıvı izlenmedi."
+modality = "BT"
+body_part = "abdomen"
+section = "bulgular"
+
+[[template]]
 text = "Dalak boyutu ___ cm olarak ölçüldü."
 section = "bulgular"
 
 [[template]]
 text = "___ böbrekte ___ cm çaplı basit kist izlendi."
-section = "bulgular"
-
-[[template]]
-text = "Batın içi serbest sıvı izlenmedi."
-modality = "BT"
-body_part = "abdomen"
 section = "bulgular"

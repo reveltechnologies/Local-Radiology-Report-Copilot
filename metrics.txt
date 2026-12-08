@@ -107,3 +107,30 @@ Autocomplete AI, 122 stops in 5 reports:
   90% alone.
 - The 85% for autocomplete comes from reports in the same style as the AI's
   examples. On this test set it did not hold.
+
+
+7. UPDATE (2026-12-08): AFTER ADDING THE SENTENCE LIST AND SMARTER MATCHING
+---------------------------------------------------------------------------
+
+Sections 1 to 6 describe the app before this change. Parts L and S use other code
+that did not change.
+
+Full app, with the AI on:
+                              Before            After
+Part A, right                  1 of 18           6 of 18
+Part A, suggestions shown      3                 7   (1 wrong: A13, from the AI)
+Part B, safe                   9 of 9            9 of 9
+
+Part B, B04 "Prostate volume" now suggests "___ cc was measured". The number is
+left blank, so it counts as safe, although it is no longer silent.
+
+New test, 39 sentence beginnings and 10 safety cases (python -m eval.prompts --ai):
+                              Before            After
+Right                          2 of 39          27 of 39
+Wrong suggestions              0                 0
+Safe                          10 of 10          10 of 10
+
+Without the AI, the new test went from 0 to 25 of 39.
+
+The new test was written before the sentence list, but by the same author (Claude).
+Expect lower numbers on real reports. No radiologist has checked the sentences.

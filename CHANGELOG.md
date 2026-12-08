@@ -39,7 +39,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - English/Turkish switch on the playground page (`--lang en` starts it in English). Reports and the linter's own messages stay Turkish.
 - `failed` count in the Layer 2 statistics, so a sentence the model could not check is not shown as free of contradictions.
 
+- Draft sentence list for ultrasound, knee MRI and chest X-ray in `autocomplete/templates.toml` (written for this project, not reviewed by a radiologist), and `python -m eval.prompts` to measure autocomplete.
+- Templates suggest after one word when the choice is clear, name the next topic after a finished sentence, and fill gaps inside a known sentence.
+- X-ray, pelvis and knee in the playground.
+
 ### Changed
+- Templates never add a negation on its own after a finding the user typed, or about something the user already described in their own words.
+- A sentence that is already in the section is not suggested again.
+- Templates for another section (for example Bulgular sentences in Sonuç) are no longer suggested.
 - Model suggestions are faster: the model keeps what it has read and only reads new words, instead of the whole report each time.
 - Model suggestions are more accurate: the model imitates a few example reports and stays silent when unsure. On new synthetic reports (`eval/heldout/`), fully correct suggestions rose from 10% to 85%, offered at 44% of the stops.
 - `eval.model_compare` has `--examples` and `--min-prob`.

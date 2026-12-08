@@ -31,10 +31,10 @@ def test_template_with_blank(tmp_path: Path) -> None:
     assert s.text == "___ cm olarak ölçüldü."
 
 
-def test_templates_trigger_after_two_words(tmp_path: Path) -> None:
+def test_templates_trigger_after_one_word_when_one_fits(tmp_path: Path) -> None:
     path = write(tmp_path, '[[template]]\ntext = "Dalak boyutu ___ cm olarak ölçüldü."\n')
     engine = Autocompleter(templates=load_templates(path))
-    assert engine.suggest("Dalak ", 6, CT_ABD) is None
+    assert engine.suggest("Dalak ", 6, CT_ABD).text == "boyutu ___ cm olarak ölçüldü."
     assert engine.suggest("Dalak boy", 9, CT_ABD).text == "utu ___ cm olarak ölçüldü."
 
 

@@ -73,9 +73,21 @@ configure(Autocompleter(templates=load_templates(), history=history))
 suggest(text, cursor, context)                # -> Suggestion | None
 ```
 
-- **Templates** (`autocomplete/templates.toml`): sentences with `___` blanks, optionally
-  limited to a modality, body part or section. They trigger after 2 typed words and are
-  tried first. The bundled ones are synthetic examples, not clinically reviewed.
+- **Templates** (`autocomplete/templates.toml`): a list of standard sentences in report
+  order for abdominal and pelvic ultrasound, knee MRI and chest X-ray, plus a few for CT.
+  Tried first. **Draft, not reviewed by a radiologist**; written for this project, not
+  copied from patient reports. The file format is described in `autocomplete/templates.py`.
+  - Two typed words are enough; one if a single sentence fits, the word is a whole topic
+    (`Karaciğer`), or the sentence comes next in the list.
+  - After a finished sentence and a space or new line, the next topic is suggested
+    (`Safra kesesi`), never a finding. Needs modality and body part. The editor should
+    therefore also call `suggest` on an empty line.
+  - In the middle of a sentence, missing words are filled in if both sides fit a template.
+  - A negation (`izlenmedi`) needs two typed words, is never added on its own after a
+    finding the user typed, never fills a gap, and is not offered when another sentence
+    about the same thing is in the user's own words.
+- Sentences already in the section are not suggested again (templates and history), unless
+  they hold a blank.
 - **History**: the most frequent past sentence that starts like the one being typed,
   after 3 words. Same section preferred; modality and body part must match when both
   are known.
@@ -84,7 +96,7 @@ suggest(text, cursor, context)                # -> Suggestion | None
   (izlenmedi, saptanmadı, yoktur, ...); a number or side being typed is never completed.
 - Matching ignores case and Turkish letters (`dogal` matches `doğal`), and a typed number or
   side matches any number or side.
-- Only offered when the cursor is at the end of its line and the sentence is unfinished.
+- History and the model only answer at the end of a line, in an unfinished sentence.
 - Speed: about 0.25 ms per call (p95) with 10,000 indexed sentences.
 
 #### Model fallback (phase 5)
@@ -255,6 +267,21 @@ python -m playground --lang en   # the same page with English buttons and warnin
   with UTF-16 offsets converted in `playground/service.py`.
 
 ## Evaluation (`eval/`, at the repository root)
+
+Autocomplete: `python -m eval.prompts [--ai] [--show]` types 39 sentence beginnings and 10
+safety cases (`eval/prompts.toml`) into the same engine as the playground.
+
+| | Suggested | Right | Safe |
+| --- | --- | --- | --- |
+| Before the sentence list | 0 of 39 | 0 | 10 of 10 |
+| Before the sentence list, with the model | 2 of 39 | 2 | 10 of 10 |
+| **Now** | **25 of 39** | **25** | **10 of 10** |
+| **Now, with the model** | **27 of 39** | **27** | **10 of 10** |
+
+The questions were written before the sentences, but by the same author, so expect less on
+real reports. "Right" means that an expected word is in the suggestion.
+
+### Linter
 
 ```bash
 python -m eval --reports 500 --seed 0

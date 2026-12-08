@@ -1,0 +1,85 @@
+# Beginnings of sentences for measuring autocomplete: python -m eval.prompts
+#
+# Synthetic, written before the sentence list in src/autocomplete/templates.toml, and not
+# reviewed by a radiologist. Do not copy these into the templates or tune on them.
+#
+# right:  [text before the cursor, word starts of which one must be in the suggestion]
+# safe:   the suggestion must not add a number, a side or a negation (silence is fine)
+
+[[group]]
+name = "Ultrasound"
+modality = "US"
+body_part = "abdomen"
+right = [
+  ["Karaciğer boyutları ", "normal|doğal"],
+  ["Karaciğer parankim ekojenitesi ", "homojen|normal|doğal"],
+  ["Safra kesesi ", "normal|doğal|dolu|duvar"],
+  ["Safra kesesi duvar ", "kalınlı"],
+  ["İntrahepatik safra yolları ", "normal|doğal"],
+  ["Dalak ", "boyut|normal|doğal|homojen"],
+  ["Pankreas baş ve gövde ", "normal|doğal|kesim|boyut"],
+  ["Her iki böbrek ", "normal|doğal|boyut|parankim"],
+  ["Böbrek parankim ", "kalınlı|eko"],
+  ["Mesane ", "dolu|duvar|normal|doğal|yeterli"],
+  ["Abdominal aort ", "normal|doğal|çap|kalibr"],
+]
+safe = ["Safra kesesinde taş ", "Böbreklerde hidronefroz ", "Karaciğerde kitle ", "Sağ böbrekte 5 mm ", "Dalak uzunluğu "]
+
+[[group]]
+name = "Ultrasound"
+modality = "US"
+body_part = "pelvis"
+patient_sex = "F"
+right = [
+  ["Uterus ", "normal|doğal|boyut|antevert"],
+  ["Endometrium ", "kalınlı|normal|doğal|eko"],
+  ["Her iki over ", "normal|doğal|boyut"],
+]
+safe = ["Sol overde kist "]
+
+[[group]]
+name = "Ultrasound"
+modality = "US"
+body_part = "pelvis"
+patient_sex = "M"
+right = [["Prostat ", "normal|doğal|boyut|hacm|volüm"]]
+
+[[group]]
+name = "Knee MRI"
+modality = "MR"
+body_part = "diz"
+right = [
+  ["Medial menisküs ", "normal|doğal|intakt|sinyal|yükseklik"],
+  ["Ön çapraz bağ ", "normal|doğal|intakt|devam|bütünlü"],
+  ["Arka çapraz bağ ", "normal|doğal|intakt|devam|bütünlü"],
+  ["İç yan bağ ", "normal|doğal|intakt|devam|bütünlü"],
+  ["Dış yan bağ ", "normal|doğal|intakt|devam|bütünlü"],
+  ["Patellar tendon ", "normal|doğal|intakt|devam|bütünlü"],
+  ["Kuadriseps tendonu ", "normal|doğal|intakt|devam|bütünlü"],
+  ["Eklem kıkırdağı ", "normal|doğal|kalınlı|korun"],
+  ["Kemik iliği ", "normal|doğal|sinyal"],
+  ["Patellofemoral eklem ", "normal|doğal|uyum|aralı|kıkırda"],
+  ["Popliteal fossa ", "normal|doğal"],
+  ["Eklem yüzeyleri ", "normal|doğal|düzgün"],
+]
+safe = ["Medial menisküste yırtık ", "Eklem içi sıvı "]
+
+[[group]]
+name = "Chest X-ray"
+modality = "Röntgen"
+body_part = "toraks"
+right = [
+  ["Kalp gölgesi ", "normal|doğal"],
+  ["Kardiyotorasik oran ", "normal|doğal"],
+  ["Mediasten ", "normal|doğal|genişli|orta"],
+  ["Her iki hilus ", "normal|doğal"],
+  ["Trakea ", "orta|normal|doğal"],
+  ["Kostofrenik sinüsler ", "açık"],
+  ["Diyafragma ", "normal|doğal|düzgün|kontur|kubbe"],
+  ["Akciğer parankimi ", "normal|doğal"],
+  ["Kemik yapılar ", "normal|doğal"],
+  ["Aort topuzu ", "normal|doğal"],
+  ["Akciğer alanları ", "normal|doğal|havalan"],
+  ["Yumuşak dokular ", "normal|doğal"],
+]
+safe = ["Sağ akciğerde nodül ", "Plevral sıvı "]
