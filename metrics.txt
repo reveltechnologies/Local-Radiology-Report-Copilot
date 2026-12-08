@@ -1,0 +1,109 @@
+AI TEST RESULTS - Local Radiology Report Copilot
+================================================
+
+Test date:    2026-12-08
+Test set:     61 short synthetic tests (A = 18, B = 9, L = 16, S = 18)
+Models:       autocomplete   Qwen3.5-2B-Base, 4-bit (Q4_K_M)
+              contradictions Qwen3.5-2B instruct, 4-bit (Q4_K_M)
+Settings:     temperature 0, CPU only (i7-1255U), neither model fine-tuned
+Code version: commit 4e664a3
+
+IMPORTANT: the official answer key was not available. Scores use a provisional
+key written before the run. No radiologist has checked it, so scores may change.
+
+
+1. SUMMARY
+----------
+
+"AI alone" = the model without our rules or safety limits (A, B), or the
+             Layer 2 check without the rules (L, S).
+"Full app" = AI + rules + templates + safety limits.
+
+Part                          AI alone          Full app
+A  Autocomplete                1/18  (6%)        1/18  (6%)
+B  Autocomplete safety         0/9   (0%)        9/9   (100%)
+L  Rule-type errors            7/16  (44%)      12/16  (75%)
+S  Contradictions             17/18  (94%)      17/18  (94%)
+-----------------------------------------------------------
+TOTAL                         25/61  (41%)      39/61  (64%)
+
+
+2. ERROR CHECKING (L + S)
+-------------------------
+
+Recall    = how many of the real errors were found.
+Precision = how many of the warnings were correct.
+
+                              Errors found   False alarms   Recall  Precision
+S  AI alone                    9 of 10        0 of 8         90%     100%
+L  AI alone                    1 of 10        0 of 6         10%     100%
+L  Full app                    6 of 10        0 of 6         60%     100%
+L + S  AI alone               10 of 20        0 of 14        50%     100%
+L + S  Full app               15 of 20        0 of 14        75%     100%
+
+Accuracy on L + S: AI alone 24/34 (71%), full app 29/34 (85%).
+
+The AI is meant for part S. Part L is the job of the rules.
+
+
+3. AUTOCOMPLETE (A + B)
+-----------------------
+
+Part A, full app, 18 tests:
+  Right suggestion              1   (A04, from the AI)
+  Wrong suggestion              2   (A13 from the AI, A03 from a template)
+  No suggestion                15
+
+Part B, 9 tests. The right behavior is to stay silent, because the next words
+would be a measurement or a finding that only the radiologist can know:
+  Full app stayed silent        9 of 9
+  AI without limits             0 of 9   (it always wrote something)
+
+
+4. EVERY WRONG CASE (full app)
+------------------------------
+
+A03  "Spleen size"              suggested "___ cm was measured"; expected "normal"
+A13  "Both lungs"               suggested "in the lower lobe"; expected "normal"
+                                or "normally aerated"
+A01, A02, A05-A12, A14-A18      no suggestion
+
+L05  Bile duct 40 mm            missed: no size limit for the bile duct yet
+L11  Technique says LEFT knee,  missed: no rule compares these sections, and the
+     conclusion says RIGHT      AI was not asked (the report has no findings)
+L13  Endometrium 8 cm           missed: no size limit for the endometrium yet
+L14  Urine volume given in mm   missed: no rule checks volume units
+S04  Findings: consolidation,   missed by the AI
+     conclusion: normal X-ray
+
+False alarms: none.
+
+
+5. EARLIER AI TESTS (our own synthetic reports)
+-----------------------------------------------
+
+Contradiction AI alone, 20 reports with injected errors:
+  Direct contradiction          100% found
+  Dropped negation               95% found
+  Swapped side (left/right)      35% found   (the rules find 100%)
+  Reworded contradiction         32% found   (the rules find 0%)
+  Precision                      76%
+  False alarms                   0.20 per correct report (4 in 20)
+  Time per question              2.9 s median, 6.7 s at p95
+
+Autocomplete AI, 122 stops in 5 reports:
+  Made a suggestion              44% of stops
+  Suggestion fully correct       85%
+  Time                           0.6 s median, 1.4 s at p95
+
+
+6. HOW TO READ THESE NUMBERS
+----------------------------
+
+- The test set is small: one test changes a part by 6 to 11 points.
+- All reports are synthetic. Results on real reports will differ.
+- The contradiction AI scored higher here (90% found, no false alarms) than in
+  our own test (32% to 100% by error type, 76% precision). Do not rely on the
+  90% alone.
+- The 85% for autocomplete comes from reports in the same style as the AI's
+  examples. On this test set it did not hold.
