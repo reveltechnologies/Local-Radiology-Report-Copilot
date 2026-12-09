@@ -42,6 +42,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Draft sentence list for ultrasound, knee MRI and chest X-ray in `autocomplete/templates.toml` (written for this project, not reviewed by a radiologist), and `python -m eval.prompts` to measure autocomplete.
 - Templates suggest after one word when the choice is clear, name the next topic after a finished sentence, and fill gaps inside a known sentence.
 - X-ray, pelvis and knee in the playground.
+- `python -m playground --rules-only` and `start-rules-test.bat`: the test page without any AI, for testing the Layer 1 rules.
 
 ### Changed
 - Templates never add a negation on its own after a finding the user typed, or about something the user already described in their own words.

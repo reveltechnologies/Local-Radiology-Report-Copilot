@@ -1,4 +1,4 @@
-"""Command line: python -m playground [--lang en] [--port 8765] [--no-browser]"""
+"""Command line: python -m playground [--lang en] [--port 8765] [--no-browser] [--rules-only]"""
 
 from __future__ import annotations
 
@@ -14,9 +14,10 @@ def main() -> None:
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--lang", choices=("tr", "en"), default="tr", help="language of the page (reports stay Turkish)")
     parser.add_argument("--no-browser", action="store_true", help="do not open the page automatically")
+    parser.add_argument("--rules-only", action="store_true", help="no AI: test Layer 1 rules and the sentence list")
     args = parser.parse_args()
 
-    service = Playground()
+    service = Playground(rules_only=args.rules_only)
     try:
         server = make_server(service, args.port)
     except OSError:

@@ -472,6 +472,11 @@ call("/api/setup").then((setup) => {
   }));
   setLanguage(language());
   $("model").checked = setup.model.enabled;
+  if (setup.rules_only) {
+    // Testing the rules: hide everything that needs the AI.
+    $("model").closest("label").hidden = true;
+    $("check").closest("section").hidden = true;
+  }
   if (!setup.model.installed) {
     $("model").disabled = true;
     $("model-missing").hidden = false;

@@ -251,7 +251,11 @@ A local web page for trying everything by hand. It is a test tool, not the repor
 ```bash
 python -m playground             # opens http://127.0.0.1:8765/ ; Ctrl+C stops it
 python -m playground --lang en   # the same page with English buttons and warnings
+python -m playground --rules-only  # no AI at all: Layer 1 and the sentence list only
 ```
+
+On Windows, `start-rules-test.bat` at the repository root starts the rules-only page with a
+double-click. It is meant for colleagues who test the Turkish rules.
 
 - Needs only Python 3.11+. Without the models, templates, history and Layer 1 work, and
   the two model features are greyed out.

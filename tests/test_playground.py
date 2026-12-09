@@ -178,6 +178,21 @@ def test_missing_models_give_a_turkish_message(serve) -> None:
         assert status == 503 and "kurulu değil" in answer["error"]
 
 
+def test_rules_only_never_loads_a_model(serve) -> None:
+    def forbidden():
+        raise AssertionError("a model was loaded")
+
+    client = serve(load_completion=forbidden, load_semantic=forbidden, rules_only=True)
+    status, _, raw = client.request("GET", "/api/setup")
+    setup = json.loads(raw)
+    assert setup["rules_only"] and not setup["model"]["installed"] and not setup["semantic"]["installed"]
+    for path, data in (("/api/model", {"enabled": True}), ("/api/semantic", {"text": "a", "context": CTX})):
+        assert client.post(path, data)[0] == 503
+    report = "Bulgular: Sağ böbrekte taş.\nSonuç: Sol böbrekte taş."
+    status, answer = client.post("/api/lint", {"text": report, "context": CTX})
+    assert status == 200 and [i["rule_id"] for i in answer["issues"]] == ["laterality"]
+
+
 # --- linter -----------------------------------------------------------------------
 
 def test_lint_offsets_are_utf16(serve) -> None:

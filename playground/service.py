@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from autocomplete import Autocompleter, HistoryIndex, ModelCompleter, load_model, load_templates
-from autocomplete.model import DEFAULT_MODELS_DIR, CompletionModel, load_registry
+from autocomplete.model import DEFAULT_MODELS_DIR, CompletionModel, ModelUnavailable, load_registry
 from autocomplete.scheduler import SuggestionScheduler
 from core.offsets import codepoint_to_utf16, utf16_to_codepoint
 from core.types import Issue, ReportContext
@@ -33,6 +33,10 @@ EXAMPLE_REPORTS = 3
 def _installed(model_id: str) -> bool:
     file = DEFAULT_MODELS_DIR / load_registry()[model_id].file
     return file.is_file() and importlib.util.find_spec("llama_cpp") is not None
+
+
+def _no_models() -> Any:
+    raise ModelUnavailable("the playground runs without AI (--rules-only)")
 
 
 def _example_reports() -> list[str]:
@@ -55,7 +59,12 @@ class Playground:
         linter: Linter | None = None,
         load_completion: Callable[[], CompletionModel] = lambda: load_model(COMPLETION_MODEL),
         load_semantic: Callable[[], SemanticChecker] = load_checker,
+        rules_only: bool = False,
     ):
+        """rules_only: no AI at all, for testing Layer 1 and the sentence list."""
+        if rules_only:
+            load_completion = load_semantic = _no_models
+        self.rules_only = rules_only
         self._linter = linter or Linter()
         self._load_completion = load_completion
         self._load_semantic = load_semantic
@@ -80,8 +89,12 @@ class Playground:
     def setup(self) -> dict[str, Any]:
         return {
             "samples": [asdict(s) for s in SAMPLES],
-            "model": {"installed": _installed(COMPLETION_MODEL), "enabled": self._engine.model is not None},
-            "semantic": {"installed": _installed(SEMANTIC_MODEL)},
+            "rules_only": self.rules_only,
+            "model": {
+                "installed": not self.rules_only and _installed(COMPLETION_MODEL),
+                "enabled": self._engine.model is not None,
+            },
+            "semantic": {"installed": not self.rules_only and _installed(SEMANTIC_MODEL)},
         }
 
     def suggest(self, text: str, cursor: int, context: ReportContext) -> dict[str, Any]:
