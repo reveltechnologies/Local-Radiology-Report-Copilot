@@ -77,6 +77,10 @@ def test_injections_change_what_they_say() -> None:
             assert sonuc.body.start <= start < end <= sonuc.body.end
             assert text[start:end] == inj.replacement.strip()
             assert not any(is_negation_word(w.strip(".")) for w in inj.replacement.split())
+        elif inj.kind == "misspell":
+            assert inj.rule == "spelling" and len(old) == len(inj.replacement) and old != inj.replacement
+            assert sorted(old) == sorted(inj.replacement)  # two neighbouring letters swapped
+            assert [text[s:e] for s, e in inj.expected] == [inj.replacement]
         else:
             pytest.fail(f"unknown kind {inj.kind}")
 
@@ -153,6 +157,8 @@ def test_current_linter_on_synthetic_data() -> None:
     assert results.recall("sex_anatomy") == 1.0
     assert results.precision("laterality") == 1.0
     assert results.precision("negation") == 1.0
+    assert results.recall("spelling") == 1.0
+    assert results.precision("spelling") == 1.0
     # The wide placeholder limits only catch unit slips that leave the range.
     assert 0 < results.recall("measurement") < 1.0
     # Reworded contradictions are what Layer 2 is for: the rules miss them.

@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from autocomplete import Autocompleter, HistoryIndex, ModelCompleter, load_model, load_templates
+from autocomplete.suggest import MODES
 from autocomplete.model import DEFAULT_MODELS_DIR, CompletionModel, ModelUnavailable, load_registry
 from autocomplete.scheduler import SuggestionScheduler
 from core.offsets import codepoint_to_utf16, utf16_to_codepoint
@@ -90,6 +91,7 @@ class Playground:
         return {
             "samples": [asdict(s) for s in SAMPLES],
             "rules_only": self.rules_only,
+            "mode": self._engine.mode,
             "model": {
                 "installed": not self.rules_only and _installed(COMPLETION_MODEL),
                 "enabled": self._engine.model is not None,
@@ -104,6 +106,14 @@ class Playground:
         if suggestion is None:
             return {"suggestion": None}
         return {"suggestion": {"text": suggestion.text, "source": suggestion.source}}
+
+    def set_mode(self, mode: str) -> dict[str, Any]:
+        """Suggest one word ("word", for typists) or the rest of the sentence ("sentence")."""
+        if mode not in MODES:
+            raise ValueError(f"mode must be one of {MODES}")
+        self._engine.mode = mode
+        self._loop.call_soon_threadsafe(self._scheduler.cancel)
+        return {"mode": mode}
 
     def set_model(self, enabled: bool) -> dict[str, Any]:
         """Turn model suggestions on (loading the model the first time) or off."""

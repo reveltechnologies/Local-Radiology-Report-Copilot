@@ -20,7 +20,7 @@ from core.types import Issue, ReportContext
 from eval.generate import SyntheticReport
 from eval.inject import KINDS, apply_injection
 
-RULES = ("laterality", "negation", "measurement", "sex_anatomy", "semantic")
+RULES = ("laterality", "negation", "measurement", "sex_anatomy", "spelling", "semantic")
 
 
 class _Linter(Protocol):

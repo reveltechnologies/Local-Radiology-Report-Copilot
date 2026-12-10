@@ -95,7 +95,7 @@ Everything is in `src/`. The steps, in order:
 When the analysis is unsure, it leaves things out, so the rules stay silent. A missed
 error is better than a false warning on every report.
 
-### The four rules
+### The rules
 
 | Rule | File | Warns when | Example |
 | --- | --- | --- | --- |
@@ -103,6 +103,7 @@ error is better than a false warning on every report.
 | `negation` | `rules/negation.py` | A finding negated in Bulgular is stated as present in Sonuç | Bulgular `Taş izlenmedi`, Sonuç `Taş mevcuttur` |
 | `sex_anatomy` | `rules/sex_anatomy.py` | Female patient with prostat or seminal vezikül; male patient with uterus, over or endometrium | Male patient, `Uterus normal` |
 | `measurement_unit` / `measurement_range` | `rules/measurements.py`, `linter/measurements.py` | A value outside its limit in `limits.toml`; "unit" if swapping mm and cm would fix it | `Dalak boyutu 112 cm` |
+| `spelling` | `rules/spelling.py`, `linter/spelling.py` | A word is almost a term in `core/terms.txt` | `kolelitiyazis` (kolelitiazis) |
 
 The warning messages are written in each rule file (for example `"Taraf uyumsuzluğu: ..."`).
 
@@ -118,6 +119,8 @@ The warning messages are written in each rule file (for example `"Taraf uyumsuzl
 | Spellings and stem changes of an organ or finding (`böbrek` → `böbreğ`) | `src/linter/vocabulary.toml`, `forms` | You |
 | Wording of the warning messages | `src/linter/rules/*.py` | You |
 | Sentence splitting and abbreviations | `src/core/sentences.py` | You |
+| Correct spellings of medical terms (spelling rule and word completion) | `src/core/terms.txt` | You; a radiologist for doubtful terms |
+| Everyday report words that must never be flagged | `src/core/common_words.txt` | You |
 | Which organs and findings exist, synonyms (`kolelitiazis` = gallstone) | `src/linter/vocabulary.toml` | Radiologist |
 | Which organs are female-only or male-only | `vocabulary.toml`, `[sex_specific]` | Radiologist |
 | Measurement limits | `src/linter/limits.toml` | Radiologist |
@@ -148,6 +151,10 @@ Tried on 2026-12-10 with the current code. Each is a question for you, not a dec
 | `taş ekarte edildi`, `taş dışlandı` | Seen as **present**, not negated | Do these mean "ruled out" (negation)? |
 | `negatif`, `olağan`, `normal` | Not negations | Should any of them negate a finding in the same clause? |
 | Clause starters | Only `ancak`, `fakat`, `ama` | Should `ve`, `olup`, `ise`, `ile birlikte` start a new clause? |
+
+For the spelling rule (added after your first feedback): which common typos of typists does
+it miss, and which correct words does it flag? A correct word that is flagged usually
+belongs in `core/common_words.txt`; a missing term goes in `core/terms.txt`.
 
 More things worth testing: unusual suffix chains (`böbreklerindeki`), consonant changes
 (`kalsifikasyonu`, `nodülü`), and typing without Turkish letters (`sag bobrekte`).

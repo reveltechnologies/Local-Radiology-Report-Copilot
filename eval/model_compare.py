@@ -118,7 +118,7 @@ def compare(
 ) -> CompareResult:
     completer = ModelCompleter(model, context_chars=context_chars, min_prob=min_prob, examples=examples)
     completer.warm_up()
-    engine = Autocompleter(model=completer)
+    engine = Autocompleter(mode="sentence", model=completer)
     context = context or ReportContext()
     result = CompareResult()
     for text in texts:

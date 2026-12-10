@@ -8,9 +8,12 @@ generator records where each error could be injected (see `eval.inject`).
 from __future__ import annotations
 
 import random
+import re
 import string
 from dataclasses import dataclass, field
 
+from core.normalize import turkish_lower
+from core.terms import load_terms
 from core.types import ReportContext
 from eval.inject import Injection
 
@@ -190,8 +193,30 @@ def _generate(rng: random.Random) -> SyntheticReport:
         injections.append(_reworded(item, end_of_sonuc))
     if sex_spans:
         injections.append(Injection("swap_sex", "sex_anatomy", 0, 0, "", tuple(sex_spans), flip_sex=True))
+    typo = _misspelling(text)  # uses no random numbers, so the other reports stay the same
+    if typo is not None:
+        injections.append(typo)
 
     return SyntheticReport(text, ReportContext(patient_sex=sex), tuple(injections))
+
+
+_TERMS = frozenset(load_terms())
+
+
+def _misspelling(text: str) -> Injection | None:
+    """Swap two neighbouring letters in the middle of the first known term in Bulgular."""
+    start_of_bulgular = turkish_lower(text).find("bulgular")
+    for match in re.finditer(r"\w+", text[start_of_bulgular:]):
+        word = match.group()
+        if len(word) < 6 or turkish_lower(word) not in _TERMS:
+            continue
+        middle = len(word) // 2
+        if word[middle - 1] == word[middle]:
+            continue
+        typo = word[: middle - 1] + word[middle] + word[middle - 1] + word[middle + 1 :]
+        start = start_of_bulgular + match.start()
+        return Injection("misspell", "spelling", start, start + len(word), typo, ((start, start + len(word)),))
+    return None
 
 
 def _unit_injection(spans: dict[str, tuple[int, int]], new_unit: str) -> Injection:

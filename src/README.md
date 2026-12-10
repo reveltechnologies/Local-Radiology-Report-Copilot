@@ -69,9 +69,22 @@ from autocomplete import Autocompleter, HistoryIndex, configure, load_templates,
 
 history = HistoryIndex()                      # sentences must be seen twice to be suggested
 history.add_report(report_text, ReportContext(modality="BT", body_part="abdomen"))
-configure(Autocompleter(templates=load_templates(), history=history))
+configure(Autocompleter(templates=load_templates(), history=history))   # mode="word" by default
 suggest(text, cursor, context)                # -> Suggestion | None
 ```
+
+- **Word mode (default)**: a suggestion is one word at most: the rest of the word being
+  typed (`kolelit` → `iazis`) or, after a space, the next word. It is made for typists who
+  write what the radiologist dictated and may not know the terms: one word is easy to
+  check against what they heard, a whole sentence is not. The word comes from the
+  templates and history below when they know the sentence, otherwise from the word lists
+  (`core/terms.txt`, `core/common_words.txt`, the templates' words, and history words seen
+  twice). Never offered: a side, a number, a blank, a unit (mm, cm, ml, cc), a negation, or
+  a verb whose polarity is still open (`izlen` can become izlendi or izlenmedi, so nothing
+  is suggested until the typed letters decide it). Among several words, the most frequent
+  is offered only if it has 60% of the sightings; otherwise only the start they share.
+- **Sentence mode** (`Autocompleter(..., mode="sentence")`): the rest of the sentence, as
+  described below. The test page can switch between the two.
 
 - **Templates** (`autocomplete/templates.toml`): a list of standard sentences in report
   order for abdominal and pelvic ultrasound, knee MRI and chest X-ray, plus a few for CT.
@@ -196,6 +209,21 @@ The linter only flags; it never changes the report. Layer 1 rules (`linter/rules
 | `measurement_unit` | A value outside its limit that would fit with mm and cm swapped (`Dalak boyutu 112 cm`) |
 | `measurement_range` | Any other value outside its limit |
 | `negation` | A finding negated in Bulgular (izlenmedi, saptanmadı, yoktur) but asserted in Sonuç |
+| `spelling` | A word that is almost a known term (`kolelitiyazis`); severity `info`, and the message names the probable spelling |
+
+Spelling (`linter/spelling.py`): words are compared without Turkish letters, so `bobrek`
+is not a typo. A word that starts with a known term or common word is correct (its ending
+is not checked; `kalınlık` → `kalınlığı` is understood). Otherwise it is a typo of a term
+when its start is close and the rest is a Turkish suffix: for terms of 5–7 letters only
+two swapped letters count (one changed letter too often makes another real word:
+`batın` / `bakın`, `mesane` / `mesafe`), from 8 letters one mistake of any kind, from 10
+letters two. A word that is the start of a known term is left alone, since it may still
+be being typed. The word lists:
+
+- `core/terms.txt`: medical terms, offered as corrections. **Draft**, not reviewed.
+- `core/common_words.txt`: everyday report words (verbs in both polarities, `doğal`,
+  `olarak`). Known, but never offered as corrections, because many are close to each
+  other (`doğaldır` / `değildir`).
 
 How it reads a report (`linter/analysis.py`): sentences are split into clauses at `, ; :`
 and before `ancak / fakat / ama`. Organ and finding words match with Turkish suffixes
@@ -260,8 +288,9 @@ double-click. It is meant for colleagues who test the Turkish rules; their guide
 
 - Needs only Python 3.11+. Without the models, templates, history and Layer 1 work, and
   the two model features are greyed out.
-- Ghost text with Tab to accept and Esc to dismiss; after accepting, the first `___` is
-  selected and Tab jumps to the next one. Layer 1 flags update on every keystroke;
+- Ghost text with Tab to accept and Esc to dismiss: one word at a time by default, the
+  rest of the sentence after switching "Öneri" to "Cümlenin devamı". After accepting a
+  sentence, the first `___` is selected and Tab jumps to the next one. Layer 1 flags update on every keystroke;
   Layer 2 runs from a button. History comes from generated synthetic reports.
 - Turkish by default, with an English switch for testers who do not read Turkish. The
   switch covers this page only: reports stay Turkish, and so do the linter's messages.
@@ -273,18 +302,21 @@ double-click. It is meant for colleagues who test the Turkish rules; their guide
 
 ## Evaluation (`eval/`, at the repository root)
 
-Autocomplete: `python -m eval.prompts [--ai] [--show]` types 39 sentence beginnings and 10
-safety cases (`eval/prompts.toml`) into the same engine as the playground.
+Autocomplete: `python -m eval.prompts [--mode word|sentence] [--ai] [--show]` types 39
+sentence beginnings and 10 safety cases (`eval/prompts.toml`) into the same engine as the
+playground.
 
 | | Suggested | Right | Safe |
 | --- | --- | --- | --- |
-| Before the sentence list | 0 of 39 | 0 | 10 of 10 |
+| Before the sentence list (sentence mode) | 0 of 39 | 0 | 10 of 10 |
 | Before the sentence list, with the model | 2 of 39 | 2 | 10 of 10 |
-| **Now** | **25 of 39** | **25** | **10 of 10** |
-| **Now, with the model** | **27 of 39** | **27** | **10 of 10** |
+| Sentence mode | 25 of 39 | 25 | 10 of 10 |
+| Sentence mode, with the model | 27 of 39 | 27 | 10 of 10 |
+| **Word mode (default)** | **25 of 39** | **24** | **10 of 10** |
 
 The questions were written before the sentences, but by the same author, so expect less on
-real reports. "Right" means that an expected word is in the suggestion.
+real reports. "Right" means that an expected word is in the suggestion; in word mode the
+suggestion is the next word alone, so that word must be the expected one.
 
 ### Linter
 
@@ -298,7 +330,8 @@ python -m eval --reports 500 --seed 0
    (Sonuç "izlenmedi" → "izlendi"), `change_unit` (mm↔cm), `contradict_conclusion` (Sonuç
    asserts what Bulgular negates), `swap_sex` (patient sex flipped) and
    `reworded_contradiction` (Sonuç asserts a negated finding in other words, such as
-   `Kolelitiazis mevcuttur.`, which the rules cannot match; any rule that flags it counts).
+   `Kolelitiazis mevcuttur.`, which the rules cannot match; any rule that flags it counts)
+   and `misspell` (two neighbouring letters of a known term in Bulgular swapped).
 3. `eval/metrics.py` runs the linter and reports, per rule, recall, precision and false
    flags per clean report. A flag counts as correct when its rule matches and its span
    overlaps the injected error.
@@ -311,7 +344,13 @@ Results on 500 reports (seed 0), Layer 1:
 | negation | 100% | 100% | 0.00 |
 | measurement | 34% | 100% | 0.00 |
 | sex_anatomy | 100% | 100% | 0.00 |
+| spelling | 100% | 100% | 0.00 |
 | reworded contradictions | 0% | - | - |
+
+The spelling score only covers swapped letters, which every term length accepts. The
+real test is false warnings on real text: 0 on these reports, the templates, the test
+fixtures and every Turkish test sentence in the repository, after two fixes found that way
+(see the length limits above).
 
 Layer 2 (`python -m eval.semantic --reports 20 --seed 0`, Qwen3.5-2B Q4_K_M, i7-1255U CPU),
 on the error types that set Bulgular against Sonuç:

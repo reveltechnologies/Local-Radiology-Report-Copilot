@@ -58,12 +58,16 @@ Done when: tests cover İ/ı, decimals, abbreviations, missing headings.
 Sentence frequency index by modality and body part. Prefix match after 3 words.
 Templates with `___` blanks.
 Done when: `suggest` takes under 20 ms on 10,000 sentences.
+Update (2026-12-10, user feedback): the users are typists transcribing dictation, so the
+default is word mode: one word at a time (rest of the word or next word), never a
+negation or a verb whose polarity is still open. Sentence mode remains as an option.
 
 ### Phase 3: Layer 1 rules
 - Laterality: compare the same organ AND finding between Bulgular and Sonuç
 - Sex and anatomy: F with prostat, seminal vezikül; M with uterus, over, endometrium
 - Measurements: unit and range checks, limits kept in a config file
 - Negation: finding negated in Bulgular (izlenmedi, saptanmadı, yoktur) but asserted in Sonuç
+- Spelling (added 2026-12-10): a word close to a known medical term, as an info hint
 Done when: each rule has positive and negative tests. Mark medical limits as
 unverified until a radiologist reviews them.
 

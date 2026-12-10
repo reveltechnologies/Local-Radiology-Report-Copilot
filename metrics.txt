@@ -134,3 +134,28 @@ Without the AI, the new test went from 0 to 25 of 39.
 
 The new test was written before the sentence list, but by the same author (Claude).
 Expect lower numbers on real reports. No radiologist has checked the sentences.
+
+
+8. UPDATE (2026-12-10): WORD COMPLETION AND SPELLING WARNINGS
+--------------------------------------------------------------
+
+Reason: the colleague's feedback. Typists transcribe the radiologist's dictation and
+do not know the terms, so suggestions are now one word at a time (the default), and
+a new rule warns about misspelled medical terms.
+
+Autocomplete, 39 sentence beginnings (python -m eval.prompts, no AI):
+                              Sentence mode     Word mode (new default)
+Suggested                      25 of 39          25 of 39
+Right                          25                24
+Safe                           10 of 10          10 of 10
+In word mode only the next word is shown, so it alone must be right. The one miss
+suggested a correct word, but not the expected next one.
+
+Spelling rule, 500 synthetic reports with one swapped-letter typo each (python -m eval):
+Typos found                    500 of 500
+False warnings                 0 per clean report
+Other rules                    unchanged (same numbers as before)
+
+Caution: the typos are made by swapping two letters, the easiest kind to find. The
+word lists are a draft written by Claude. Real typos from typists are needed to
+measure this properly.

@@ -44,7 +44,7 @@ LIVER = "Karaciğer boyutu normaldir."
 def engine(tmp_path: Path) -> Autocompleter:
     path = tmp_path / "templates.toml"
     path.write_text(LIST, encoding="utf-8")
-    return Autocompleter(templates=load_templates(path))
+    return Autocompleter(mode="sentence", templates=load_templates(path))
 
 
 def ghost(engine: Autocompleter, text: str, context: ReportContext = US) -> str | None:
@@ -138,7 +138,7 @@ def test_a_sentence_with_a_blank_may_repeat(engine: Autocompleter) -> None:
 def test_history_does_not_repeat_either() -> None:
     history = HistoryIndex(min_count=1)
     history.add_sentence("Safra kesesi doğal görünümdedir.", US)
-    engine = Autocompleter(history=history)
+    engine = Autocompleter(mode="sentence", history=history)
     assert ghost(engine, "Safra kesesi doğal ") == "görünümdedir."
     assert ghost(engine, "Safra kesesi doğal görünümdedir.\nSafra kesesi doğal ") is None
 
@@ -180,7 +180,7 @@ def test_other_text_after_the_cursor_gives_nothing(engine: Autocompleter) -> Non
 def test_a_gap_is_never_filled_with_a_negation(tmp_path: Path) -> None:
     path = tmp_path / "t.toml"
     path.write_text('[[template]]\ntext = "Batın içinde sıvı izlenmedi ve yapılar normaldir."\n', encoding="utf-8")
-    engine = Autocompleter(templates=load_templates(path))
+    engine = Autocompleter(mode="sentence", templates=load_templates(path))
     assert ghost(engine, "Batın içinde | ve yapılar normaldir.") is None
 
 
@@ -209,7 +209,7 @@ def test_invalid_lists_are_rejected(tmp_path: Path, line: str) -> None:
 
 
 def test_bundled_list_works_for_each_scan_type() -> None:
-    engine = Autocompleter(templates=load_templates())
+    engine = Autocompleter(mode="sentence", templates=load_templates())
     for modality, body_part, sex, first in [
         ("US", "abdomen", None, "Karaciğer"),
         ("US", "pelvis", "F", "Mesane"),

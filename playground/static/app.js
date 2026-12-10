@@ -106,7 +106,12 @@ function say(id, key, ...values) {
 }
 
 function issueMessage(issue) {
-  if (language() === "tr" || !RULES_EN[issue.rule_id]) return issue.message;
+  if (language() === "tr") return issue.message;
+  if (issue.rule_id === "spelling") {
+    const spelling = issue.message.match(/yerine “(.+)” mi\?$/);
+    return "Possible spelling mistake." + (spelling ? ` Did you mean “${spelling[1]}”?` : "");
+  }
+  if (!RULES_EN[issue.rule_id]) return issue.message;
   return RULES_EN[issue.rule_id] + (issue.message.includes("doğrulanmamış") ? " (This limit is not verified yet.)" : "");
 }
 
@@ -420,6 +425,15 @@ for (const id of ["patient_sex", "modality", "body_part"]) {
   });
 }
 
+$("mode").addEventListener("change", async () => {
+  dismiss();
+  try {
+    await call("/api/mode", { mode: $("mode").value });
+  } catch (error) {
+    say("hint", error.shown);
+  }
+});
+
 $("model").addEventListener("change", async () => {
   const box = $("model");
   const wanted = box.checked;
@@ -472,6 +486,7 @@ call("/api/setup").then((setup) => {
   }));
   setLanguage(language());
   $("model").checked = setup.model.enabled;
+  $("mode").value = setup.mode;
   if (setup.rules_only) {
     // Testing the rules: hide everything that needs the AI.
     $("model").closest("label").hidden = true;

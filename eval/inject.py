@@ -16,6 +16,8 @@ Kinds:
   reworded_contradiction Sonuç asserts, in other words, a finding that
                          Bulgular negates ("Kolelitiazis mevcuttur."
                          vs "Safra kesesinde taş saptanmadı.")          -> semantic (any rule)
+  misspell               two neighbouring letters of a known term in
+                         Bulgular swapped ("Karaciğer" -> "Karaicğer")  -> spelling
 """
 
 from __future__ import annotations
@@ -34,6 +36,7 @@ KINDS = (
     "contradict_conclusion",
     "swap_sex",
     "reworded_contradiction",
+    "misspell",
 )
 
 

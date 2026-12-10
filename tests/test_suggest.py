@@ -18,7 +18,7 @@ def engine() -> Autocompleter:
     index = HistoryIndex(min_count=1)
     index.add_sentence("Batın içi serbest sıvı izlenmedi.", CTX)
     index.add_sentence("Safra kesesi doğal görünümdedir.", CTX)
-    return Autocompleter(history=index)
+    return Autocompleter(mode="sentence", history=index)
 
 
 def test_contract_function_uses_the_configured_engine(engine: Autocompleter) -> None:
@@ -88,7 +88,7 @@ def test_suggest_is_fast_on_10000_sentences() -> None:
     prefixes = [f"{o} {f} ve " for o, f in pairs]  # narrow match
     prefixes += [f"{o} {f} kon" for o, f in pairs]  # partial word
     prefixes += [f"Safra kesesi {f} " for f in findings]  # 100 candidates each
-    engine = Autocompleter(history=index)
+    engine = Autocompleter(mode="sentence", history=index)
     engine.suggest(report + prefixes[0], len(report + prefixes[0]), CTX)  # build lookup tables
 
     timings = []

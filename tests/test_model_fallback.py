@@ -23,7 +23,7 @@ class FakeModel:
 
 
 def ghost(typed: str, output: str, **kwargs) -> str | None:
-    engine = Autocompleter(model=ModelCompleter(FakeModel(output), **kwargs))
+    engine = Autocompleter(mode="sentence", model=ModelCompleter(FakeModel(output), **kwargs))
     s = engine.suggest(typed, len(typed), CTX)
     if s is not None:
         assert s.source == "model"
@@ -36,7 +36,7 @@ def test_model_runs_only_when_templates_and_history_find_nothing() -> None:
     history = HistoryIndex(min_count=1)
     history.add_sentence("Safra kesesi doğal görünümdedir.", CTX)
     model = FakeModel(" boyuttadır.")
-    engine = Autocompleter(history=history, model=ModelCompleter(model))
+    engine = Autocompleter(mode="sentence", history=history, model=ModelCompleter(model))
 
     s = engine.suggest("Safra kesesi doğal ", 19, CTX)
     assert (s.source, s.text) == ("history", "görünümdedir.")
@@ -48,7 +48,7 @@ def test_model_runs_only_when_templates_and_history_find_nothing() -> None:
 
 def test_model_is_not_called_for_a_finished_sentence_or_a_number_being_typed() -> None:
     model = FakeModel(" normal.")
-    engine = Autocompleter(model=ModelCompleter(model))
+    engine = Autocompleter(mode="sentence", model=ModelCompleter(model))
     assert engine.suggest("Dalak normal. ", 14, CTX) is None
     assert engine.suggest("Dalak boyutu 1", 14, CTX) is None
     assert model.calls == []
@@ -61,7 +61,7 @@ def test_min_words() -> None:
 
 def test_prompt_and_limits() -> None:
     model = FakeModel(" normaldir.")
-    engine = Autocompleter(model=ModelCompleter(model))
+    engine = Autocompleter(mode="sentence", model=ModelCompleter(model))
     text = "BULGULAR:\nKaraciğer normaldir. Dalak boyutu "
     engine.suggest(text, len(text), CTX)
     (call,) = model.calls
@@ -168,5 +168,5 @@ def test_model_errors_do_not_break_suggest() -> None:
         def complete(self, prompt, **kwargs):
             raise RuntimeError("model crashed")
 
-    engine = Autocompleter(model=ModelCompleter(Broken()))
+    engine = Autocompleter(mode="sentence", model=ModelCompleter(Broken()))
     assert engine.suggest("Safra kesesi doğal ", 19, CTX) is None

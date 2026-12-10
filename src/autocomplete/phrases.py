@@ -113,9 +113,20 @@ class PhraseIndex:
         self._entries: dict[str, _Entry] = {}
         self._sorted: list[str] | None = None
         self._display: dict[str, tuple[str, ...]] = {}
+        self.version = 0  # changes with every added sentence
 
     def __len__(self) -> int:
         return len(self._entries)
+
+    def word_counts(self) -> Counter[str]:
+        """How often each word was seen, in its most frequent spelling. Masked words are left out."""
+        counts: Counter[str] = Counter()
+        for entry in self._entries.values():
+            for tokens, count in entry.variants.items():
+                for token in tokens:
+                    if not is_masked(token):
+                        counts[token] += count
+        return counts
 
     def add(
         self,
@@ -136,6 +147,7 @@ class PhraseIndex:
         entry.variants[tuple(display_token(t) for t in tokens)] += count
         entry.counts[(context_value(context.modality), context_value(context.body_part), section)] += count
         self._display.pop(key, None)
+        self.version += 1
 
     def complete(self, query: Query, context: ReportContext) -> str | None:
         """The ghost text for this query, or None."""

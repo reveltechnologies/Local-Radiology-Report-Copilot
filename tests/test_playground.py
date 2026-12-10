@@ -140,8 +140,18 @@ def suggest(client: Client, text: str, cursor: int | None = None):
     return data["suggestion"]
 
 
-def test_template_and_history_suggestions(serve) -> None:
+def test_template_and_history_suggestions_one_word_by_default(serve) -> None:
     client = serve()
+    status, _, raw = client.request("GET", "/api/setup")
+    assert status == 200 and json.loads(raw)["mode"] == "word"
+    assert suggest(client, "Bulgular:\nKaraciğer boyutu ") == {"text": "normal", "source": "template"}
+    assert suggest(client, "Bulgular:\nSağ akciğer üst ") == {"text": "lobda", "source": "history"}
+    assert suggest(client, "Bulgular:\nkolelit") == {"text": "iazis", "source": "template"}
+
+
+def test_sentence_mode_can_be_chosen(serve) -> None:
+    client = serve()
+    assert client.post("/api/mode", {"mode": "sentence"}) == (200, {"mode": "sentence"})
     assert suggest(client, "Bulgular:\nKaraciğer boyutu ") == {
         "text": "normal olup parankim dansitesi homojendir.",
         "source": "template",
@@ -150,6 +160,9 @@ def test_template_and_history_suggestions(serve) -> None:
         "text": "lobda ___ mm nodül izlendi.",
         "source": "history",
     }
+    assert client.post("/api/mode", {"mode": "paragraph"})[0] == 400
+    assert client.post("/api/mode", {"mode": "word"}) == (200, {"mode": "word"})
+    assert suggest(client, "Bulgular:\nKaraciğer boyutu ")["text"] == "normal"
 
 
 def test_cursor_is_counted_in_utf16_units(serve) -> None:

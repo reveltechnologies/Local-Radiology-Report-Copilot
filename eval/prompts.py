@@ -1,10 +1,12 @@
 """How often autocomplete suggests something, and how often it is right.
 
-    python -m eval.prompts [--ai] [--show]
+    python -m eval.prompts [--mode word|sentence] [--ai] [--show]
 
 Types the beginnings in `eval/prompts.toml` into the same engine as the test page, each
 under an empty "Bulgular:" heading. --ai also asks the local model when the sentence
-list and past reports find nothing.
+list and past reports find nothing. In word mode (the default, as on the test page) a
+suggestion is one word, so it is right only if that word is; in sentence mode any word
+of the suggested rest of the sentence counts.
 """
 
 from __future__ import annotations
@@ -75,12 +77,14 @@ def main() -> None:
     from playground.service import Playground
 
     parser = argparse.ArgumentParser(prog="python -m eval.prompts", description=__doc__)
+    parser.add_argument("--mode", choices=("word", "sentence"), default="word", help="suggestion length")
     parser.add_argument("--ai", action="store_true", help="also ask the local model")
     parser.add_argument("--show", action="store_true", help="print every (synthetic) prompt and answer")
     args = parser.parse_args()
 
     playground = Playground()
     try:
+        playground.set_mode(args.mode)
         if args.ai:
             playground.set_model(True)
         # The page counts UTF-16 units; these prompts hold no characters where that differs.

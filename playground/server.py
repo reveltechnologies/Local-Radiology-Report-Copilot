@@ -143,6 +143,11 @@ class _Handler(BaseHTTPRequestHandler):
                 return _json(service.cancel_semantic())
             case "/api/model":
                 return _json(service.set_model(_field(data, "enabled", bool)))
+            case "/api/mode":
+                try:
+                    return _json(service.set_mode(_field(data, "mode", str)))
+                except ValueError:
+                    raise _Refused(400, "unknown mode") from None
         raise _Refused(404, "not found")
 
     def _body(self) -> dict[str, Any]:

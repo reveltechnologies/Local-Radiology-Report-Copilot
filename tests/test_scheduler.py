@@ -35,7 +35,7 @@ class SlowModel:
 
 
 def scheduler(model: SlowModel, history: HistoryIndex | None = None) -> SuggestionScheduler:
-    engine = Autocompleter(history=history, model=ModelCompleter(model))
+    engine = Autocompleter(mode="sentence", history=history, model=ModelCompleter(model))
     return SuggestionScheduler(engine, delay=DELAY)
 
 

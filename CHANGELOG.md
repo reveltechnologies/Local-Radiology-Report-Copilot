@@ -44,6 +44,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - X-ray, pelvis and knee in the playground.
 - `python -m playground --rules-only` and `start-rules-test.bat`: the test page without any AI, for testing the Layer 1 rules.
 - `TESTING-LAYER1.md`: a guide for a Turkish-speaking developer to test and improve the Layer 1 language rules.
+- Word completion, now the default (`Autocompleter(mode="word")`): one word at a time, the rest of the word being typed or the next word, for typists who transcribe dictation. It never offers a side, number, blank, unit or negation, nor a verb whose polarity is still open (izlen → izlendi / izlenmedi). `mode="sentence"` keeps the old behaviour; the test page has a switch.
+- Spelling rule (`spelling`, severity info): flags words that are almost a known term and names the probable spelling. Word lists in `core/terms.txt` (medical terms, draft) and `core/common_words.txt` (everyday report words, never offered as corrections).
+- `misspell` error type in the Layer 1 evaluation; `python -m eval.prompts --mode word|sentence`.
 
 ### Changed
 - Templates never add a negation on its own after a finding the user typed, or about something the user already described in their own words.

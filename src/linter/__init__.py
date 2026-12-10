@@ -14,18 +14,26 @@ from collections.abc import Callable
 
 from linter.analysis import analyze
 from linter.measurements import Limit, load_limits
-from linter.rules import laterality, measurements, negation, sex_anatomy
+from linter.rules import laterality, measurements, negation, sex_anatomy, spelling
 from linter.semantic import SemanticChecker
+from linter.spelling import Speller
 from linter.vocabulary import Vocabulary, load_vocabulary
+from core.terms import load_common_words, load_terms
 from core.types import Issue, ReportContext
 
 __all__ = ["Linter", "configure", "configure_semantic", "lint", "semantic_check"]
 
 
 class Linter:
-    def __init__(self, vocabulary: Vocabulary | None = None, limits: tuple[Limit, ...] | None = None):
+    def __init__(
+        self,
+        vocabulary: Vocabulary | None = None,
+        limits: tuple[Limit, ...] | None = None,
+        speller: Speller | None = None,
+    ):
         self.vocabulary = vocabulary if vocabulary is not None else load_vocabulary()
         self.limits = limits if limits is not None else load_limits()
+        self.speller = speller if speller is not None else Speller(load_terms(), load_common_words())
 
     def lint(self, report: str, context: ReportContext) -> list[Issue]:
         clauses = analyze(report, self.vocabulary)
@@ -34,6 +42,7 @@ class Linter:
             *sex_anatomy.check(clauses, context, self.vocabulary),
             *measurements.check(report, clauses, self.limits),
             *negation.check(clauses, self.vocabulary),
+            *spelling.check(report, clauses, self.speller),
         ]
         unique = dict.fromkeys(found)
         return sorted(unique, key=lambda i: (i.start, i.end, i.rule_id))

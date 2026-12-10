@@ -84,6 +84,10 @@ class TemplateIndex:
     def __len__(self) -> int:
         return len(self._templates)
 
+    def words(self) -> list[str]:
+        """Every word of every sentence, as shown (blanks included)."""
+        return [token for t in self._templates for token in t.tokens]
+
     def complete(self, query: Query, context: ReportContext) -> str | None:
         """The ghost text for this query, or None."""
         written = query.earlier + query.later

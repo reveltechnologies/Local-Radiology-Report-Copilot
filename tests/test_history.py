@@ -20,7 +20,7 @@ def history(*sentences: str, times: int = 2, context: ReportContext = CT_ABD) ->
     for sentence in sentences:
         for _ in range(times):
             index.add_sentence(sentence, context)
-    return Autocompleter(history=index)
+    return Autocompleter(mode="sentence", history=index)
 
 
 def ghost(engine: Autocompleter, typed: str, context: ReportContext = CT_ABD) -> str | None:
@@ -111,7 +111,7 @@ def test_most_frequent_sentence_wins() -> None:
         index.add_sentence("Safra kesesi doğal görünümdedir.", CT_ABD)
     for _ in range(5):
         index.add_sentence("Safra kesesi doğal boyutta ve duvar kalınlığı normaldir.", CT_ABD)
-    engine = Autocompleter(history=index)
+    engine = Autocompleter(mode="sentence", history=index)
     assert ghost(engine, "Safra kesesi doğal ") == "boyutta ve duvar kalınlığı normaldir."
 
 
@@ -120,7 +120,7 @@ def test_sentences_seen_once_are_not_suggested_by_default() -> None:
     assert ghost(engine, "Safra kesesi doğal ") is None
     index = HistoryIndex(min_count=1)
     index.add_sentence("Safra kesesi doğal görünümdedir.", CT_ABD)
-    assert ghost(Autocompleter(history=index), "Safra kesesi doğal ") == "görünümdedir."
+    assert ghost(Autocompleter(mode="sentence", history=index), "Safra kesesi doğal ") == "görünümdedir."
 
 
 def test_context_must_match() -> None:
@@ -137,7 +137,7 @@ def test_same_section_is_preferred() -> None:
         index.add_sentence("Sağ böbrekte basit kist izlendi.", CT_ABD, SectionKind.BULGULAR)
     for _ in range(2):
         index.add_sentence("Sağ böbrekte basit kist ile uyumlu görünüm.", CT_ABD, SectionKind.SONUC)
-    engine = Autocompleter(history=index)
+    engine = Autocompleter(mode="sentence", history=index)
     assert ghost(engine, "Bulgular:\nSağ böbrekte basit ") == "kist izlendi."
     assert ghost(engine, "Bulgular: X.\nSonuç: Sağ böbrekte basit ") == "kist ile uyumlu görünüm."
 
@@ -145,7 +145,7 @@ def test_same_section_is_preferred() -> None:
 def test_add_report_indexes_every_section() -> None:
     index = HistoryIndex(min_count=1)
     index.add_report((FIXTURES / "bt_abdomen_full.txt").read_text(encoding="utf-8"), CT_ABD)
-    engine = Autocompleter(history=index)
+    engine = Autocompleter(mode="sentence", history=index)
     assert ghost(engine, "Bulgular:\nKaraciğer boyutu normal ") == "olup parankim dansitesi homojendir."
     assert len(index) > 0
 
@@ -155,7 +155,7 @@ def test_suggestions_never_contain_measurements_sides_or_negations() -> None:
     reports = [p.read_text(encoding="utf-8") for p in sorted(FIXTURES.glob("*.txt"))]
     for text in reports:
         index.add_report(text, ReportContext())
-    engine = Autocompleter(history=index)
+    engine = Autocompleter(mode="sentence", history=index)
     checked = 0
     for text in reports:
         for sentence in parse_report(text).sentences:
