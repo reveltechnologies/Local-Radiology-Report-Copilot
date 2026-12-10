@@ -43,6 +43,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Templates suggest after one word when the choice is clear, name the next topic after a finished sentence, and fill gaps inside a known sentence.
 - X-ray, pelvis and knee in the playground.
 - `python -m playground --rules-only` and `start-rules-test.bat`: the test page without any AI, for testing the Layer 1 rules.
+- `TESTING-LAYER1.md`: a guide for a Turkish-speaking developer to test and improve the Layer 1 language rules.
 
 ### Changed
 - Templates never add a negation on its own after a finding the user typed, or about something the user already described in their own words.
