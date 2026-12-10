@@ -2,8 +2,8 @@
 
 Words are compared as ASCII-folded keys, so a word typed without Turkish letters
 (`bobrek`) is not a typo. A word counts as correct when it starts with a term or a
-common word, or with a term's softened stem (kalınlık -> kalınlığı); its ending is not
-checked. Otherwise it is a typo of a term when its start is within a small edit
+common word, with a term's softened stem (kalınlık -> kalınlığı), or with the verb stem
+of a term ending in -ma/-me (kalınlaşma -> kalınlaşmış); its ending is not checked. Otherwise it is a typo of a term when its start is within a small edit
 distance of that term and the rest is a Turkish suffix:
   - terms of 5-7 letters: only two swapped neighbouring letters (a changed letter too
     often makes another real word: batın / bakın, mesane / mesafe);
@@ -44,6 +44,9 @@ class Speller:
             stem = softened(word)
             if stem:
                 self._known_keys.add(word_key(stem))
+            if len(word) >= 7 and word.endswith(("ma", "me")):
+                # A verbal noun: its verb stem is known too (kalınlaşma -> kalınlaşmış).
+                self._known_keys.add(word_key(word[:-2]))
         self._sorted = sorted(self._known_keys)
         self._by_letter: dict[str, list[str]] = {}
         for key in targets:

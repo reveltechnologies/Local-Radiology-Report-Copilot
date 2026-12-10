@@ -149,3 +149,4 @@ yapıları
 kesimlerinde
 lokalizasyonda
 morfoloji
+kontrakte

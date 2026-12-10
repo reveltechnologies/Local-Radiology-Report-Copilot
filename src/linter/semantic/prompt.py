@@ -18,35 +18,68 @@ import json
 from dataclasses import dataclass
 
 SYSTEM = """\
-You check Turkish radiology reports for contradictions. You get the findings section \
-(Bulgular) and one sentence from the conclusion (Sonuç).
+You check one sentence from the conclusion (Sonuç) of a Turkish radiology report against \
+the findings (Bulgular).
 
-The sentence contradicts the findings when it:
-- states that something exists which the findings say is absent (izlenmedi, saptanmadı, \
-yoktur, or the same meaning in other words, synonyms or medical terms), or
-- denies something that the findings report, or
-- puts a finding on the other side (sağ / sol) than the findings do.
+Answer true (a contradiction) when the sentence:
+- says something exists that the findings say is absent (izlenmedi, saptanmadı, yoktur), \
+also in other words or as a medical term ("taş izlenmedi" against "kolelitiazis");
+- says something is absent, normal or intact that the findings report as present or abnormal;
+- gives a finding to an organ or structure that the findings call normal or intact;
+- puts a finding on the other side (sağ / sol / bilateral) than the findings do;
+- changes a detail: another lobe or part, another degree (kısmi / tam kat), another kind \
+(kist / solid kitle).
 
-It is NOT a contradiction when the sentence summarizes, leaves out details, repeats a \
-negative finding, or recommends a follow-up that fits the findings. When unsure, answer false.
+Answer false when the sentence:
+- summarizes the findings, leaves details out, or names them with a medical term or diagnosis;
+- repeats a negative finding;
+- says something cannot be excluded (dışlanamaz, ekarte edilemez);
+- recommends a follow-up or another test.
 
-If it contradicts, copy the two conflicting phrases exactly, word for word: one from \
-the findings and one from the sentence. Answer only with JSON."""
+Compare organ by organ and side by side: a finding that is absent in one organ or on one \
+side does not contradict the same finding stated for another organ or side.
 
-_EXAMPLE_FINDINGS = (
+If it contradicts, copy one phrase from the findings and one from the sentence, exactly as \
+written. Answer only with JSON."""
+
+_NO = '{"contradiction": false}'
+
+
+def _yes(findings_quote: str, conclusion_quote: str) -> str:
+    return json.dumps(
+        {"contradiction": True, "findings_quote": findings_quote, "conclusion_quote": conclusion_quote},
+        ensure_ascii=False,
+    )
+
+
+# Synthetic examples. Their organs (thyroid, colon, pericardium, breast, axilla, stomach,
+# oesophagus, aorta) are kept out of the evaluation cases in eval/layer2_cases.toml.
+_NECK = (
     "Tiroid sağ lobda 9 mm hipoekoik nodül izlendi. Kolon duvarında kalınlaşma saptanmadı. "
     "Perikardiyal efüzyon yoktur."
 )
+_BREAST = (
+    "Sol memede saat 3 hizasında 12 mm düzgün sınırlı solid lezyon izlendi. Sağ meme normaldir. "
+    "Aksiller bölgelerde lenf nodu izlenmedi."
+)
+_UPPER = (
+    "Mide duvar kalınlığı normaldir. Özofagusta dilatasyon izlenmedi. "
+    "Abdominal aort çapı 45 mm ölçüldü, anevrizmatik genişleme mevcuttur."
+)
 EXAMPLES: tuple[tuple[str, str, str], ...] = (
-    (_EXAMPLE_FINDINGS, "Tiroid sol lob nodülü.",
-     '{"contradiction": true, "findings_quote": "Tiroid sağ lobda 9 mm hipoekoik nodül", '
-     '"conclusion_quote": "Tiroid sol lob nodülü"}'),
-    (_EXAMPLE_FINDINGS, "Kolon duvar kalınlaşması mevcuttur.",
-     '{"contradiction": true, "findings_quote": "Kolon duvarında kalınlaşma saptanmadı", '
-     '"conclusion_quote": "Kolon duvar kalınlaşması mevcuttur"}'),
-    (_EXAMPLE_FINDINGS, "Tiroid sağ lob nodülü, ultrasonografi ile takip önerilir.",
-     '{"contradiction": false}'),
-    (_EXAMPLE_FINDINGS, "Perikardiyal efüzyon izlenmedi.", '{"contradiction": false}'),
+    (_NECK, "Tiroid sol lob nodülü.", _yes("Tiroid sağ lobda 9 mm hipoekoik nodül", "Tiroid sol lob nodülü")),
+    (_NECK, "Kolon duvar kalınlaşması mevcuttur.",
+     _yes("Kolon duvarında kalınlaşma saptanmadı", "Kolon duvar kalınlaşması mevcuttur")),
+    (_NECK, "Tiroid sağ lob nodülü, ultrasonografi ile takip önerilir.", _NO),
+    (_NECK, "Perikardiyal efüzyon izlenmedi.", _NO),
+    (_BREAST, "Meme dokusu normaldir.", _yes("Sol memede saat 3 hizasında 12 mm düzgün sınırlı solid lezyon", "Meme dokusu normaldir")),
+    (_BREAST, "Aksiller lenfadenopati.", _yes("Aksiller bölgelerde lenf nodu izlenmedi", "Aksiller lenfadenopati")),
+    (_BREAST, "Sol memede solid lezyon, malignite dışlanamaz.", _NO),
+    (_BREAST, "Sağ memede kitle.", _yes("Sağ meme normaldir", "Sağ memede kitle")),
+    (_UPPER, "Abdominal aort anevrizması.", _NO),
+    (_UPPER, "Aort çapı normaldir.", _yes("anevrizmatik genişleme mevcuttur", "Aort çapı normaldir")),
+    (_UPPER, "Mide duvar kalınlaşması.", _yes("Mide duvar kalınlığı normaldir", "Mide duvar kalınlaşması")),
+    (_UPPER, "Özofagus normal genişliktedir.", _NO),
 )
 
 # GBNF for llama.cpp. Quotes are 3 to 200 characters without quotes, backslashes or

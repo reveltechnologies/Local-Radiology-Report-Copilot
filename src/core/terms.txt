@@ -35,6 +35,7 @@ mesane
 prostat
 uterus
 endometrium
+endometrial
 miyometrium
 serviks
 adneks
@@ -92,6 +93,7 @@ hiler
 perikard
 perikardiyal
 kardiyotorasik
+hemitoraks
 pulmoner
 kostofrenik
 interstisyel
@@ -294,6 +296,7 @@ hiperplazi
 hipertrofi
 kalınlaşma
 kalınlık
+incelme
 konjesyon
 herni
 
@@ -322,6 +325,7 @@ kontrastlanan
 kortikal
 kortikomedüller
 subkortikal
+periferi
 periferik
 santral
 bilateral

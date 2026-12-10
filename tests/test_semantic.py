@@ -120,6 +120,14 @@ def test_grammar_allows_only_the_two_answer_shapes() -> None:
     assert '\\"findings_quote\\"' in GRAMMAR and '\\"conclusion_quote\\"' in GRAMMAR
 
 
+def test_prompt_examples_are_valid_answers() -> None:
+    from linter.semantic.prompt import EXAMPLES
+
+    labels = [parse_answer(answer) for _, _, answer in EXAMPLES]
+    assert None not in labels
+    assert {a.contradiction for a in labels} == {True, False}
+
+
 def test_prompt_has_the_findings_then_the_sentence() -> None:
     prompt = build_prompt("Sağ böbrekte kist izlendi.", "Sol böbrekte kist.")
     assert prompt.index("Sağ böbrekte kist izlendi.") < prompt.index("Sol böbrekte kist.")

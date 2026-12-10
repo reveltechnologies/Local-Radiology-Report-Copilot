@@ -47,6 +47,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Word completion, now the default (`Autocompleter(mode="word")`): one word at a time, the rest of the word being typed or the next word, for typists who transcribe dictation. It never offers a side, number, blank, unit or negation, nor a verb whose polarity is still open (izlen → izlendi / izlenmedi). `mode="sentence"` keeps the old behaviour; the test page has a switch.
 - Spelling rule (`spelling`, severity info): flags words that are almost a known term and names the probable spelling. Word lists in `core/terms.txt` (medical terms, draft) and `core/common_words.txt` (everyday report words, never offered as corrections).
 - `misspell` error type in the Layer 1 evaluation; `python -m eval.prompts --mode word|sentence`.
+- `python -m eval.cases` and `eval/layer2_cases.toml`: 188 labeled synthetic Sonuç sentences for measuring Layer 2, split into dev and test halves, compared with Layer 1.
 
 ### Changed
 - Templates never add a negation on its own after a finding the user typed, or about something the user already described in their own words.
@@ -56,6 +57,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Model suggestions are more accurate: the model imitates a few example reports and stays silent when unsure. On new synthetic reports (`eval/heldout/`), fully correct suggestions rose from 10% to 85%, offered at 44% of the stops.
 - `eval.model_compare` has `--examples` and `--min-prob`.
 - Phase 6 model in CLAUDE.md: Qwen3.5-2B instruct instead of Gemma 4 E4B-it, which is now the last fallback.
+- Layer 2 prompt: every kind of contradiction and of consistent sentence is described, with 12 examples instead of 4. On the held-out labeled cases (same 2B model) recall rose from 60% to 78%, false flags on consistent sentences fell from 14% to 11%, and precision rose from 86% to 91%; about 5 s per sentence instead of 4.2.
 
 ## [1.0.0] - 2026-10-24
 

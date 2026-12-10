@@ -352,8 +352,41 @@ real test is false warnings on real text: 0 on these reports, the templates, the
 fixtures and every Turkish test sentence in the repository, after two fixes found that way
 (see the length limits above).
 
+#### Layer 2 on labeled cases (`python -m eval.cases`)
+
+`eval/layer2_cases.toml`: 37 synthetic Bulgular sections (ultrasound, knee and lumbar MRI,
+chest X-ray, CT of abdomen, chest and brain), each with about five possible Sonuç sentences
+labeled as a contradiction or as fine, 188 sentences in all, with a kind for each
+(reworded negation, wrong side, "normal" despite a finding, a correct medical term, a hedge,
+and so on; see `eval/cases.py`). Written by Claude, **not reviewed by a radiologist**. Half
+is `dev`, used to improve the prompt; half is `test`, run once at the end.
+
+```bash
+python -m eval.cases --split dev --ids     # what Layer 2 and Layer 1 catch, per kind
+```
+
+Qwen3.5-2B Q4_K_M, i7-1255U CPU, on the `test` half (86 sentences):
+
+| | Original prompt | Current prompt |
+| --- | --- | --- |
+| Contradictions caught (recall) | 60% | **78%** |
+| Fine sentences flagged | 14% | **11%** |
+| Precision | 86% | **91%** |
+| Seconds per sentence | 4.2 | 5.0 |
+
+Layer 1 catches 2% of these contradictions: they are mostly the kind the rules cannot see.
+The current prompt describes every kind of contradiction and of fine sentence, and has 12
+examples from three synthetic reports whose organs are not in the cases. Tried and dropped:
+making the model copy the relevant findings phrase before its verdict (dev: fewer false
+flags, 5%, but recall fell from 84% to 60% and each sentence took 6.5 s).
+
+Remaining weak spots: reworded negations (7 of 12) and findings given to an organ the
+findings call normal (7 of 11); false flags mostly on correct summaries and medical terms.
+
+#### Layer 2 on generated reports (original prompt)
+
 Layer 2 (`python -m eval.semantic --reports 20 --seed 0`, Qwen3.5-2B Q4_K_M, i7-1255U CPU),
-on the error types that set Bulgular against Sonuç:
+on the error types that set Bulgular against Sonuç, measured with the original prompt:
 
 | Error type | Recall | Layer 1 recall |
 | --- | --- | --- |

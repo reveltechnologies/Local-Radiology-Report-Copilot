@@ -1,0 +1,995 @@
+# Labeled cases for the Layer 2 semantic check: python -m eval.cases
+#
+# SYNTHETIC. Written for this project by Claude; not copied from patient reports and
+# NOT REVIEWED BY A RADIOLOGIST. Labels follow plain reading of the text; cases whose
+# answer depends on medical judgment (e.g. "mild" vs "moderate") were left out.
+#
+# Each case: one Bulgular section and several possible Sonuç sentences. Each sentence is
+# checked on its own. Kinds are listed in eval/cases.py.
+#
+# split = "dev": used to improve the prompt. split = "test": run once at the end; do
+# not look at its misses while changing the prompt. Avoid thyroid, colon, pericardium,
+# breast, axilla, stomach, oesophagus and aorta: the prompt's own examples use them.
+
+# ======================================================================== Ultrasound
+
+[[case]]
+id = "us-abd-01"
+split = "dev"
+scan = "US abdomen"
+findings = """Karaciğer boyutu normaldir, parankim ekosu homojendir. Safra kesesi lümeninde 12 mm boyutlu, akustik gölge veren taş izlendi. Safra kesesi duvar kalınlığı normaldir. Koledok çapı normaldir. Dalak ve pankreas normal görünümdedir. Her iki böbrek normal boyut ve parankim kalınlığındadır, pelvikalisiyel ektazi saptanmadı."""
+[[case.conclusion]]
+text = "Kolelitiazis."
+contradiction = false
+kind = "medical_term"
+[[case.conclusion]]
+text = "Safra kesesinde taş izlenmedi."
+contradiction = true
+kind = "denies_finding"
+[[case.conclusion]]
+text = "Sağ böbrekte hidronefroz."
+contradiction = true
+kind = "reworded_negation"
+[[case.conclusion]]
+text = "Hepatosteatoz."
+contradiction = true
+kind = "finding_in_normal_organ"
+[[case.conclusion]]
+text = "Batın içi diğer organlar normaldir."
+contradiction = false
+kind = "summary"
+
+[[case]]
+id = "us-abd-02"
+split = "test"
+scan = "US abdomen"
+findings = """Karaciğer boyutu artmış olup kraniokaudal uzunluğu 185 mm ölçüldü, parankim ekosu diffüz artmıştır. Karaciğerde fokal lezyon izlenmedi. Safra kesesi normal görünümdedir, taş izlenmedi. Dalak boyutu normaldir. Sol böbrek orta kesimde 25 mm boyutlu basit kist izlendi. Sağ böbrek normaldir. Batın içinde serbest sıvı izlenmedi."""
+[[case.conclusion]]
+text = "Hepatomegali ve hepatosteatoz."
+contradiction = false
+kind = "medical_term"
+[[case.conclusion]]
+text = "Sol böbrek basit kisti."
+contradiction = false
+kind = "summary"
+[[case.conclusion]]
+text = "Sağ böbrek kisti."
+contradiction = true
+kind = "side"
+[[case.conclusion]]
+text = "Kolelitiazis."
+contradiction = true
+kind = "reworded_negation"
+[[case.conclusion]]
+text = "Batında asit mevcuttur."
+contradiction = true
+kind = "reworded_negation"
+[[case.conclusion]]
+text = "Karaciğerde fokal lezyon saptanmadı."
+contradiction = false
+kind = "negative_repeat"
+
+[[case]]
+id = "us-abd-03"
+split = "dev"
+scan = "US abdomen"
+findings = """Karaciğer, safra kesesi ve pankreas normaldir. Dalak boyutu artmış olup uzun aksı 160 mm ölçüldü. Sağ böbrekte pelvikalisiyel ektazi izlendi. Sağ üreter proksimalinde 8 mm boyutlu taş izlendi. Sol böbrek normaldir. Mesane normal görünümdedir."""
+[[case.conclusion]]
+text = "Splenomegali."
+contradiction = false
+kind = "medical_term"
+[[case.conclusion]]
+text = "Sağ proksimal üreter taşına bağlı sağ hidronefroz."
+contradiction = false
+kind = "medical_term"
+[[case.conclusion]]
+text = "Sol üreter taşı."
+contradiction = true
+kind = "side"
+[[case.conclusion]]
+text = "Dalak boyutları normaldir."
+contradiction = true
+kind = "denies_finding"
+[[case.conclusion]]
+text = "Üriner sistemde taş saptanmadı."
+contradiction = true
+kind = "denies_finding"
+[[case.conclusion]]
+text = "Üroloji konsültasyonu önerilir."
+contradiction = false
+kind = "recommendation"
+
+[[case]]
+id = "us-abd-04"
+split = "test"
+scan = "US abdomen"
+findings = """Karaciğer boyutu ve ekosu normaldir. Safra kesesi duvarı 6 mm kalınlaşmış ve ödemli görünümdedir, lümende çok sayıda taş ve perikolesistik sıvı izlendi. Sonografik Murphy bulgusu pozitiftir. Koledok normal çaptadır. Pankreas ve dalak normaldir."""
+[[case.conclusion]]
+text = "Akut taşlı kolesistit ile uyumlu bulgular."
+contradiction = false
+kind = "summary"
+[[case.conclusion]]
+text = "Safra kesesi normaldir."
+contradiction = true
+kind = "normal_despite_finding"
+[[case.conclusion]]
+text = "Safra kesesi duvar kalınlaşması izlenmedi."
+contradiction = true
+kind = "denies_finding"
+[[case.conclusion]]
+text = "Koledokta dilatasyon mevcuttur."
+contradiction = true
+kind = "finding_in_normal_organ"
+[[case.conclusion]]
+text = "Koledok dilatasyonu izlenmedi."
+contradiction = false
+kind = "negative_repeat"
+
+[[case]]
+id = "us-abd-05"
+split = "dev"
+scan = "US abdomen"
+findings = """Karaciğer normal boyutta olup sağ lob segment 6 düzeyinde 18 mm boyutlu, düzgün sınırlı hiperekoik lezyon izlendi, hemanjiyom ile uyumludur. Safra kesesi normaldir. Dalak hilusunda 10 mm boyutlu aksesuar dalak izlendi. Pankreas başı ve gövdesi normaldir, kuyruk kesimi barsak gazları nedeniyle değerlendirilemedi. Böbrekler normaldir."""
+[[case.conclusion]]
+text = "Karaciğer sağ lobda hemanjiyom ile uyumlu lezyon."
+contradiction = false
+kind = "summary"
+[[case.conclusion]]
+text = "Karaciğer sol lobda hemanjiyom."
+contradiction = true
+kind = "side"
+[[case.conclusion]]
+text = "Pankreas kuyruğu değerlendirilemedi, gerekirse BT ile değerlendirme önerilir."
+contradiction = false
+kind = "recommendation"
+[[case.conclusion]]
+text = "Aksesuar dalak."
+contradiction = false
+kind = "summary"
+[[case.conclusion]]
+text = "Karaciğerde fokal lezyon saptanmadı."
+contradiction = true
+kind = "denies_finding"
+
+[[case]]
+id = "us-abd-06"
+split = "test"
+scan = "US abdomen"
+findings = """Karaciğer ve dalak normaldir. Safra kesesi kontrakte olup değerlendirme sınırlıdır. Sağ böbrek boyutu 98 mm, parankim kalınlığı azalmış ve ekosu artmıştır. Sol böbrek normaldir. Her iki böbrekte taş veya hidronefroz izlenmedi. Mesane normaldir."""
+[[case.conclusion]]
+text = "Sağ böbrekte kronik parankimal hastalık ile uyumlu görünüm."
+contradiction = false
+kind = "summary"
+[[case.conclusion]]
+text = "Sol böbrekte parankimal hastalık bulguları."
+contradiction = true
+kind = "side"
+[[case.conclusion]]
+text = "Nefrolitiazis."
+contradiction = true
+kind = "reworded_negation"
+[[case.conclusion]]
+text = "Safra kesesi kontrakte olduğundan değerlendirilemedi."
+contradiction = false
+kind = "summary"
+[[case.conclusion]]
+text = "Böbreklerde hidronefroz yoktur."
+contradiction = false
+kind = "negative_repeat"
+
+[[case]]
+id = "us-abd-07"
+split = "dev"
+scan = "US abdomen"
+findings = """Karaciğer boyutu normal, parankim ekosu artmıştır. Safra kesesi, koledok ve pankreas normaldir. Dalak normal boyuttadır. Böbrekler normal boyut ve ekodadır. Batın içinde serbest sıvı yoktur. Paraaortik alanda lenf nodu izlenmedi."""
+[[case.conclusion]]
+text = "Karaciğer yağlanması."
+contradiction = false
+kind = "medical_term"
+[[case.conclusion]]
+text = "Karaciğer normal görünümdedir."
+contradiction = true
+kind = "normal_despite_finding"
+[[case.conclusion]]
+text = "Batında serbest sıvı mevcuttur."
+contradiction = true
+kind = "plain_negation"
+[[case.conclusion]]
+text = "Paraaortik lenfadenopati."
+contradiction = true
+kind = "reworded_negation"
+[[case.conclusion]]
+text = "Diğer batın içi organlar normaldir."
+contradiction = false
+kind = "summary"
+
+[[case]]
+id = "us-abd-08"
+split = "test"
+scan = "US abdomen"
+findings = """Karaciğer normal boyutta ve homojen ekodadır. Safra kesesi lümeninde duvara yapışık, akustik gölge vermeyen 5 mm boyutlu polip izlendi. Koledok ve pankreas normaldir. Dalak normaldir. Sol böbrek üst polde 12 mm boyutlu hiperekoik lezyon izlendi, anjiyomiyolipom ile uyumludur."""
+[[case.conclusion]]
+text = "Safra kesesi polibi."
+contradiction = false
+kind = "summary"
+[[case.conclusion]]
+text = "Sağ böbrekte anjiyomiyolipom."
+contradiction = true
+kind = "side"
+[[case.conclusion]]
+text = "Safra kesesi polibi nedeniyle ultrasonografi ile takip önerilir."
+contradiction = false
+kind = "recommendation"
+[[case.conclusion]]
+text = "Pankreas normaldir."
+contradiction = false
+kind = "summary"
+[[case.conclusion]]
+text = "Safra kesesinde patoloji saptanmadı."
+contradiction = true
+kind = "denies_finding"
+
+[[case]]
+id = "us-pel-01"
+split = "dev"
+scan = "US pelvis F"
+findings = """Uterus antevert pozisyondadır. Uterus fundusunda 30 mm boyutlu intramural myom izlendi. Endometrium kalınlığı 8 mm ölçüldü. Sağ overde 35 mm boyutlu basit kist izlendi. Sol over normaldir. Douglas boşluğunda serbest sıvı izlenmedi."""
+[[case.conclusion]]
+text = "Uterin leiomyom."
+contradiction = false
+kind = "medical_term"
+[[case.conclusion]]
+text = "Sağ over basit kisti."
+contradiction = false
+kind = "summary"
+[[case.conclusion]]
+text = "Sol over kisti."
+contradiction = true
+kind = "side"
+[[case.conclusion]]
+text = "Pelviste serbest sıvı mevcuttur."
+contradiction = true
+kind = "plain_negation"
+[[case.conclusion]]
+text = "Uterus normaldir."
+contradiction = true
+kind = "normal_despite_finding"
+
+[[case]]
+id = "us-pel-02"
+split = "test"
+scan = "US pelvis F"
+findings = """Uterus normal boyut ve ekodadır, myom izlenmedi. Endometrium kalınlığı 6 mm olup normaldir. Sol overde 45 mm boyutlu, içinde ince retiküler ekolar bulunan kist izlendi. Sağ over normaldir. Pelviste serbest sıvı yoktur."""
+[[case.conclusion]]
+text = "Sol overde hemorajik kist ile uyumlu görünüm, kontrol ultrasonografi önerilir."
+contradiction = false
+kind = "recommendation"
+[[case.conclusion]]
+text = "Uterin leiomyom."
+contradiction = true
+kind = "reworded_negation"
+[[case.conclusion]]
+text = "Endometrial kalınlaşma."
+contradiction = true
+kind = "finding_in_normal_organ"
+[[case.conclusion]]
+text = "Sağ over kisti."
+contradiction = true
+kind = "side"
+[[case.conclusion]]
+text = "Sol over kisti."
+contradiction = false
+kind = "summary"
+
+[[case]]
+id = "us-pel-03"
+split = "dev"
+scan = "US pelvis F"
+findings = """Uterus postmenopozal boyuttadır. Endometrium 14 mm ölçüldü ve heterojen görünümde kalınlaşmıştır. Overler atrofiktir, adneksiyel alanlarda kitle izlenmedi. Mesane normaldir."""
+[[case.conclusion]]
+text = "Endometrial kalınlaşma, histopatolojik değerlendirme önerilir."
+contradiction = false
+kind = "recommendation"
+[[case.conclusion]]
+text = "Endometrium kalınlığı normal sınırlardadır."
+contradiction = true
+kind = "denies_finding"
+[[case.conclusion]]
+text = "Sağ adneksiyel kitle."
+contradiction = true
+kind = "reworded_negation"
+[[case.conclusion]]
+text = "Overler atrofik görünümdedir."
+contradiction = false
+kind = "summary"
+[[case.conclusion]]
+text = "Adneksiyel kitle izlenmedi."
+contradiction = false
+kind = "negative_repeat"
+
+[[case]]
+id = "us-pro-01"
+split = "test"
+scan = "US pelvis M"
+findings = """Mesane duvar kalınlığı normal, lümen anekoiktir. Prostat boyutu artmış olup hacmi 65 ml ölçüldü. İşeme sonrası rezidü idrar 120 ml ölçüldü. Her iki böbrekte hidronefroz izlenmedi."""
+[[case.conclusion]]
+text = "Prostat büyümesi."
+contradiction = false
+kind = "summary"
+[[case.conclusion]]
+text = "Prostat boyutu normaldir."
+contradiction = true
+kind = "denies_finding"
+[[case.conclusion]]
+text = "Bilateral pelvikalisiyel ektazi."
+contradiction = true
+kind = "reworded_negation"
+[[case.conclusion]]
+text = "Artmış rezidü idrar."
+contradiction = false
+kind = "summary"
+[[case.conclusion]]
+text = "Mesane duvar kalınlaşması."
+contradiction = true
+kind = "finding_in_normal_organ"
+
+[[case]]
+id = "us-skr-01"
+split = "dev"
+scan = "US scrotum"
+findings = """Sağ testis boyutu ve ekosu normaldir. Sol testis normal boyutta olup içinde 8 mm boyutlu hipoekoik solid lezyon izlendi. Sol testiste kanlanma artışı izlenmedi. Sağ skrotumda minimal hidrosel izlendi. Varikosel saptanmadı."""
+[[case.conclusion]]
+text = "Sol testiste solid lezyon, üroloji değerlendirmesi önerilir."
+contradiction = false
+kind = "recommendation"
+[[case.conclusion]]
+text = "Sağ testiste solid lezyon."
+contradiction = true
+kind = "side"
+[[case.conclusion]]
+text = "Sol varikosel."
+contradiction = true
+kind = "plain_negation"
+[[case.conclusion]]
+text = "Sağ hidrosel."
+contradiction = false
+kind = "summary"
+[[case.conclusion]]
+text = "Testisler normaldir."
+contradiction = true
+kind = "normal_despite_finding"
+
+# ======================================================================== MRI
+
+[[case]]
+id = "mr-diz-01"
+split = "dev"
+scan = "MR knee"
+findings = """Medial menisküs arka boynuzunda alt eklem yüzeyine uzanan oblik yırtık izlendi. Lateral menisküs normaldir. Ön çapraz bağ ve arka çapraz bağ intakttır. Medial ve lateral kollateral bağlar normaldir. Eklem aralığında minimal efüzyon izlendi. Patellofemoral eklem kıkırdağı normaldir."""
+[[case.conclusion]]
+text = "Medial menisküs arka boynuz yırtığı."
+contradiction = false
+kind = "summary"
+[[case.conclusion]]
+text = "Lateral menisküs yırtığı."
+contradiction = true
+kind = "finding_in_normal_organ"
+[[case.conclusion]]
+text = "Ön çapraz bağ tam kat yırtığı."
+contradiction = true
+kind = "finding_in_normal_organ"
+[[case.conclusion]]
+text = "Minimal eklem efüzyonu."
+contradiction = false
+kind = "summary"
+[[case.conclusion]]
+text = "Menisküsler intakttır."
+contradiction = true
+kind = "denies_finding"
+
+[[case]]
+id = "mr-diz-02"
+split = "test"
+scan = "MR knee"
+findings = """Ön çapraz bağın femoral yapışma yerinde devamlılığı izlenmedi, tam kat yırtık ile uyumludur. Lateral femoral kondil ve lateral tibial platoda kemik iliği ödemi izlendi. Medial menisküs normaldir. Lateral menisküs normaldir. Belirgin eklem efüzyonu mevcuttur."""
+[[case.conclusion]]
+text = "Ön çapraz bağ tam kat yırtığı."
+contradiction = false
+kind = "summary"
+[[case.conclusion]]
+text = "Ön çapraz bağ intakttır."
+contradiction = true
+kind = "denies_finding"
+[[case.conclusion]]
+text = "Lateral kompartmanda kemik kontüzyonu."
+contradiction = false
+kind = "medical_term"
+[[case.conclusion]]
+text = "Medial menisküs yırtığı."
+contradiction = true
+kind = "finding_in_normal_organ"
+[[case.conclusion]]
+text = "Eklem efüzyonu izlenmedi."
+contradiction = true
+kind = "denies_finding"
+
+[[case]]
+id = "mr-diz-03"
+split = "dev"
+scan = "MR knee"
+findings = """Medial femoral kondil ve medial tibial platoda eklem kıkırdağında belirgin incelme ve subkondral kemik iliği ödemi izlendi. Medial eklem aralığında daralma ve marjinal osteofitler mevcuttur. Lateral kompartman normaldir. Medial menisküs gövdesinde dejenerasyon izlendi. Çapraz bağlar intakttır. Popliteal fossada 25 mm boyutlu Baker kisti izlendi."""
+[[case.conclusion]]
+text = "Medial kompartmanda belirgin dejeneratif değişiklikler."
+contradiction = false
+kind = "summary"
+[[case.conclusion]]
+text = "Baker kisti."
+contradiction = false
+kind = "summary"
+[[case.conclusion]]
+text = "Lateral kompartman osteoartriti."
+contradiction = true
+kind = "finding_in_normal_organ"
+[[case.conclusion]]
+text = "Çapraz bağ yırtığı."
+contradiction = true
+kind = "finding_in_normal_organ"
+[[case.conclusion]]
+text = "Eklem aralıkları korunmuştur."
+contradiction = true
+kind = "denies_finding"
+
+[[case]]
+id = "mr-diz-04"
+split = "test"
+scan = "MR knee"
+findings = """Patella lateral subluksasyon göstermektedir. Medial patellofemoral ligamanda patellar yapışma yerinde kısmi yırtık izlendi. Patella medial fasetinde ve lateral femoral kondilde kemik iliği ödemi mevcuttur. Menisküsler ve çapraz bağlar normaldir. Orta derecede eklem efüzyonu izlendi."""
+[[case.conclusion]]
+text = "Geçirilmiş lateral patella çıkığı ile uyumlu bulgular."
+contradiction = false
+kind = "summary"
+[[case.conclusion]]
+text = "Medial patellofemoral ligamanda tam kat yırtık."
+contradiction = true
+kind = "changed_detail"
+[[case.conclusion]]
+text = "Menisküs yırtığı."
+contradiction = true
+kind = "finding_in_normal_organ"
+[[case.conclusion]]
+text = "Eklem efüzyonu."
+contradiction = false
+kind = "summary"
+[[case.conclusion]]
+text = "Patella normal konumdadır."
+contradiction = true
+kind = "denies_finding"
+
+[[case]]
+id = "mr-diz-05"
+split = "dev"
+scan = "MR knee"
+findings = """Kemik iliği sinyali normaldir. Medial ve lateral menisküsler normal morfoloji ve sinyaldedir. Ön ve arka çapraz bağlar intakttır. Kollateral bağlar normaldir. Eklem kıkırdağı korunmuştur. Eklem efüzyonu izlenmedi."""
+[[case.conclusion]]
+text = "Diz eklemi MR incelemesi normal sınırlardadır."
+contradiction = false
+kind = "normal"
+[[case.conclusion]]
+text = "Menisküs yırtığı izlenmedi."
+contradiction = false
+kind = "negative_repeat"
+[[case.conclusion]]
+text = "Medial menisküs yırtığı."
+contradiction = true
+kind = "finding_in_normal_organ"
+[[case.conclusion]]
+text = "Eklem efüzyonu mevcuttur."
+contradiction = true
+kind = "plain_negation"
+[[case.conclusion]]
+text = "Kemik kontüzyonu."
+contradiction = true
+kind = "finding_in_normal_organ"
+
+[[case]]
+id = "mr-lom-01"
+split = "test"
+scan = "MR lumbar"
+findings = """Lomber lordoz düzleşmiştir. L4-L5 seviyesinde diskte sol paramedian ekstrüzyon izlendi, sol L5 sinir kökünü komprese etmektedir. L5-S1 seviyesinde diffüz disk bombeleşmesi mevcuttur, nöral foramenler açıktır. Diğer seviyelerde disk hernisi izlenmedi. Konus medullaris normaldir."""
+[[case.conclusion]]
+text = "L4-L5 sol paramedian disk ekstrüzyonu, sol L5 kök basısı."
+contradiction = false
+kind = "summary"
+[[case.conclusion]]
+text = "L4-L5 sağ paramedian disk hernisi."
+contradiction = true
+kind = "side"
+[[case.conclusion]]
+text = "L5-S1 seviyesinde foraminal darlık."
+contradiction = true
+kind = "finding_in_normal_organ"
+[[case.conclusion]]
+text = "L3-L4 disk hernisi."
+contradiction = true
+kind = "reworded_negation"
+[[case.conclusion]]
+text = "L5-S1 seviyesinde diffüz bulging."
+contradiction = false
+kind = "medical_term"
+
+[[case]]
+id = "mr-lom-02"
+split = "dev"
+scan = "MR lumbar"
+findings = """L3-L4, L4-L5 ve L5-S1 seviyelerinde disklerde dehidratasyon izlendi. L4-L5 seviyesinde santral disk protrüzyonu mevcuttur, spinal kanal hafif daralmıştır. Sinir köklerine bası izlenmedi. Vertebra korpuslarının yükseklikleri korunmuştur."""
+[[case.conclusion]]
+text = "Lomber dejeneratif disk hastalığı."
+contradiction = false
+kind = "medical_term"
+[[case.conclusion]]
+text = "L4-L5 santral protrüzyon ve hafif spinal kanal darlığı."
+contradiction = false
+kind = "summary"
+[[case.conclusion]]
+text = "L4-L5 seviyesinde sinir kökü basısı mevcuttur."
+contradiction = true
+kind = "plain_negation"
+[[case.conclusion]]
+text = "L1 vertebrada kompresyon kırığı."
+contradiction = true
+kind = "finding_in_normal_organ"
+[[case.conclusion]]
+text = "Spinal kanal geniştir."
+contradiction = true
+kind = "denies_finding"
+
+# ======================================================================== Chest X-ray
+
+[[case]]
+id = "xr-01"
+split = "dev"
+scan = "Chest X-ray"
+findings = """Sağ akciğer alt zonda konsolidasyon izlendi. Sol akciğer havalanması normaldir. Kostofrenik sinüsler açıktır. Kalp boyutu normaldir. Mediasten normal genişliktedir."""
+[[case.conclusion]]
+text = "Sağ alt zonda pnömoni ile uyumlu konsolidasyon."
+contradiction = false
+kind = "summary"
+[[case.conclusion]]
+text = "Normal akciğer grafisi."
+contradiction = true
+kind = "normal_despite_finding"
+[[case.conclusion]]
+text = "Sol alt zon pnömonisi."
+contradiction = true
+kind = "side"
+[[case.conclusion]]
+text = "Plevral efüzyon."
+contradiction = true
+kind = "reworded_negation"
+[[case.conclusion]]
+text = "Kardiyomegali."
+contradiction = true
+kind = "finding_in_normal_organ"
+
+[[case]]
+id = "xr-02"
+split = "test"
+scan = "Chest X-ray"
+findings = """Kardiyotorasik oran artmıştır. Her iki kostofrenik sinüs künt görünümdedir. Her iki akciğerde perihiler damarlanmada belirginleşme mevcuttur. Pnömotoraks izlenmedi."""
+[[case.conclusion]]
+text = "Kardiyomegali ve bilateral plevral efüzyon."
+contradiction = false
+kind = "medical_term"
+[[case.conclusion]]
+text = "Kalp boyutu normaldir."
+contradiction = true
+kind = "denies_finding"
+[[case.conclusion]]
+text = "Sağ pnömotoraks."
+contradiction = true
+kind = "plain_negation"
+[[case.conclusion]]
+text = "Kostofrenik sinüsler açıktır."
+contradiction = true
+kind = "denies_finding"
+[[case.conclusion]]
+text = "Pnömotoraks yoktur."
+contradiction = false
+kind = "negative_repeat"
+
+[[case]]
+id = "xr-03"
+split = "dev"
+scan = "Chest X-ray"
+findings = """Sağ hemitoraksta visseral plevra çizgisi izlendi, periferinde akciğer damarlanması izlenmedi. Mediasten sola itilmiştir. Sol akciğer normaldir. Kemik yapılarda kırık izlenmedi."""
+[[case.conclusion]]
+text = "Sağ pnömotoraks ve mediastende sola kayma."
+contradiction = false
+kind = "summary"
+[[case.conclusion]]
+text = "Sol pnömotoraks."
+contradiction = true
+kind = "side"
+[[case.conclusion]]
+text = "Kot fraktürü."
+contradiction = true
+kind = "reworded_negation"
+[[case.conclusion]]
+text = "Pnömotoraks izlenmedi."
+contradiction = true
+kind = "denies_finding"
+[[case.conclusion]]
+text = "Mediasten orta hattadır."
+contradiction = true
+kind = "denies_finding"
+
+[[case]]
+id = "xr-04"
+split = "test"
+scan = "Chest X-ray"
+findings = """Her iki akciğer havalanması normaldir. Kalp ve mediasten konturları normaldir. Kostofrenik sinüsler açıktır. Sol akciğer üst zonda 15 mm boyutlu nodüler opasite izlendi."""
+[[case.conclusion]]
+text = "Sol üst zonda nodüler opasite, BT ile değerlendirme önerilir."
+contradiction = false
+kind = "recommendation"
+[[case.conclusion]]
+text = "Sağ üst zonda nodül."
+contradiction = true
+kind = "side"
+[[case.conclusion]]
+text = "Akciğer grafisi normaldir."
+contradiction = true
+kind = "normal_despite_finding"
+[[case.conclusion]]
+text = "Plevral efüzyon izlenmedi."
+contradiction = false
+kind = "negative_repeat"
+[[case.conclusion]]
+text = "Kardiyomegali yoktur."
+contradiction = false
+kind = "negative_repeat"
+
+[[case]]
+id = "xr-05"
+split = "dev"
+scan = "Chest X-ray"
+findings = """Sol akciğer alt zonda kostofrenik sinüsü kapatan, menisküs şeklinde homojen opasite izlendi. Sağ akciğer normaldir. Kalp boyutu normal sınırlardadır. Sağ kostofrenik sinüs açıktır."""
+[[case.conclusion]]
+text = "Sol plevral efüzyon."
+contradiction = false
+kind = "medical_term"
+[[case.conclusion]]
+text = "Sağ plevral efüzyon."
+contradiction = true
+kind = "side"
+[[case.conclusion]]
+text = "Bilateral plevral efüzyon."
+contradiction = true
+kind = "side"
+[[case.conclusion]]
+text = "Kardiyomegali."
+contradiction = true
+kind = "finding_in_normal_organ"
+[[case.conclusion]]
+text = "Sol hemitoraks normaldir."
+contradiction = true
+kind = "normal_despite_finding"
+
+[[case]]
+id = "xr-06"
+split = "test"
+scan = "Chest X-ray"
+findings = """Akciğer parankiminde aktif infiltrasyon izlenmedi. Kalp boyutu normaldir. Sinüsler açıktır. Sağ altıncı kotta deplase olmayan kırık izlendi."""
+[[case.conclusion]]
+text = "Sağ altıncı kot fraktürü."
+contradiction = false
+kind = "medical_term"
+[[case.conclusion]]
+text = "Sol altıncı kot kırığı."
+contradiction = true
+kind = "side"
+[[case.conclusion]]
+text = "Pnömoni ile uyumlu infiltrasyon."
+contradiction = true
+kind = "reworded_negation"
+[[case.conclusion]]
+text = "Küçük pnömotoraks bu incelemede ekarte edilemez."
+contradiction = false
+kind = "hedge"
+[[case.conclusion]]
+text = "Kemik yapılar normaldir."
+contradiction = true
+kind = "normal_despite_finding"
+
+# ======================================================================== CT
+
+[[case]]
+id = "ct-abd-01"
+split = "dev"
+scan = "CT abdomen"
+findings = """Appendiks çapı 11 mm olup duvarı kalınlaşmıştır, çevresindeki yağlı dokuda kirlenme izlendi. Lümende appendikolit izlendi. Perforasyon bulgusu izlenmedi. Karaciğer, dalak, pankreas ve böbrekler normaldir. Batın içinde serbest hava izlenmedi."""
+[[case.conclusion]]
+text = "Akut apandisit ile uyumlu bulgular."
+contradiction = false
+kind = "summary"
+[[case.conclusion]]
+text = "Perfore apandisit."
+contradiction = true
+kind = "reworded_negation"
+[[case.conclusion]]
+text = "Appendiks normal görünümdedir."
+contradiction = true
+kind = "normal_despite_finding"
+[[case.conclusion]]
+text = "Pnömoperitoneum mevcuttur."
+contradiction = true
+kind = "reworded_negation"
+[[case.conclusion]]
+text = "Erken dönem perforasyon tamamen dışlanamaz."
+contradiction = false
+kind = "hedge"
+[[case.conclusion]]
+text = "Acil cerrahi değerlendirme önerilir."
+contradiction = false
+kind = "recommendation"
+
+[[case]]
+id = "ct-abd-02"
+split = "test"
+scan = "CT abdomen"
+findings = """Pankreas diffüz ödemli görünümde olup peripankreatik yağlı dokuda kirlenme ve sıvı izlendi. Pankreas parankiminde nekroz izlenmedi. Safra kesesinde taşlar izlendi. Koledok çapı normaldir. Karaciğer ve dalak normaldir."""
+[[case.conclusion]]
+text = "Akut ödematöz pankreatit ve kolelitiazis."
+contradiction = false
+kind = "summary"
+[[case.conclusion]]
+text = "Nekrotizan pankreatit."
+contradiction = true
+kind = "reworded_negation"
+[[case.conclusion]]
+text = "Pankreas normaldir."
+contradiction = true
+kind = "normal_despite_finding"
+[[case.conclusion]]
+text = "Koledok dilatasyonu mevcuttur."
+contradiction = true
+kind = "finding_in_normal_organ"
+[[case.conclusion]]
+text = "Safra kesesinde taş izlenmedi."
+contradiction = true
+kind = "denies_finding"
+
+[[case]]
+id = "ct-abd-03"
+split = "dev"
+scan = "CT abdomen"
+findings = """Sol böbrek orta kesimde 35 mm boyutlu, heterojen kontrastlanan solid kitle izlendi. Sol renal vende trombus izlenmedi. Sağ böbrek normaldir. Sürrenal bezler normaldir. Retroperitonda büyümüş lenf nodu izlenmedi."""
+[[case.conclusion]]
+text = "Sol böbrekte malignite açısından şüpheli solid kitle."
+contradiction = false
+kind = "summary"
+[[case.conclusion]]
+text = "Sağ böbrek kitlesi."
+contradiction = true
+kind = "side"
+[[case.conclusion]]
+text = "Sol renal ven trombozu."
+contradiction = true
+kind = "reworded_negation"
+[[case.conclusion]]
+text = "Retroperitoneal lenfadenopati."
+contradiction = true
+kind = "reworded_negation"
+[[case.conclusion]]
+text = "Sol böbrekte basit kist."
+contradiction = true
+kind = "changed_detail"
+
+[[case]]
+id = "ct-abd-04"
+split = "test"
+scan = "CT abdomen"
+findings = """Sağ böbrek pelvisinde 9 mm boyutlu taş izlendi, sağ böbrekte hafif pelvikalisiyel dilatasyon mevcuttur. Sol böbrekte taş izlenmedi. Sol böbrek normaldir. Mesane normaldir. Appendiks normaldir."""
+[[case.conclusion]]
+text = "Sağ renal pelvis taşı ve hafif sağ hidronefroz."
+contradiction = false
+kind = "summary"
+[[case.conclusion]]
+text = "Sol nefrolitiazis."
+contradiction = true
+kind = "reworded_negation"
+[[case.conclusion]]
+text = "Sağ böbrekte hidronefroz izlenmedi."
+contradiction = true
+kind = "denies_finding"
+[[case.conclusion]]
+text = "Akut apandisit."
+contradiction = true
+kind = "finding_in_normal_organ"
+[[case.conclusion]]
+text = "Sağ böbrek taşı."
+contradiction = false
+kind = "other_organ"
+
+[[case]]
+id = "ct-tor-01"
+split = "dev"
+scan = "CT thorax"
+findings = """Sağ akciğer üst lob apikal segmentte 22 mm boyutlu, spiküle konturlu solid nodül izlendi. Mediastende büyümüş lenf nodu izlenmedi. Plevral efüzyon yoktur. Sol akciğer normaldir. Kemik yapılarda litik veya sklerotik lezyon izlenmedi."""
+[[case.conclusion]]
+text = "Sağ üst lobda malignite açısından şüpheli spiküle nodül, doku örneklemesi önerilir."
+contradiction = false
+kind = "recommendation"
+[[case.conclusion]]
+text = "Sol üst lob nodülü."
+contradiction = true
+kind = "side"
+[[case.conclusion]]
+text = "Mediastinal lenfadenopati."
+contradiction = true
+kind = "reworded_negation"
+[[case.conclusion]]
+text = "Kemik metastazı."
+contradiction = true
+kind = "reworded_negation"
+[[case.conclusion]]
+text = "Plevral efüzyon izlenmedi."
+contradiction = false
+kind = "negative_repeat"
+
+[[case]]
+id = "ct-tor-02"
+split = "test"
+scan = "CT thorax"
+findings = """Her iki akciğerde subplevral ve bazal ağırlıklı buzlu cam alanları izlendi. Bal peteği görünümü ve traksiyon bronşektazisi izlenmedi. Mediastinal ve hiler lenf nodları normal boyuttadır. Plevral efüzyon izlenmedi."""
+[[case.conclusion]]
+text = "Bilateral buzlu cam opasiteleri."
+contradiction = false
+kind = "summary"
+[[case.conclusion]]
+text = "Bal peteği görünümü ile uyumlu fibrozis."
+contradiction = true
+kind = "reworded_negation"
+[[case.conclusion]]
+text = "Akciğer parankimi normaldir."
+contradiction = true
+kind = "normal_despite_finding"
+[[case.conclusion]]
+text = "Hiler lenfadenopati."
+contradiction = true
+kind = "finding_in_normal_organ"
+[[case.conclusion]]
+text = "Buzlu cam alanları yalnızca sağ akciğerde izlenmektedir."
+contradiction = true
+kind = "side"
+
+[[case]]
+id = "ct-tor-03"
+split = "dev"
+scan = "CT thorax"
+findings = """Sol ana pulmoner arterden alt lob segmenter dallarına uzanan dolum defektleri izlendi. Sağ pulmoner arter dallarında dolum defekti izlenmedi. Sağ ventrikül ile sol ventrikül oranı normaldir. Sol alt lobda kama şeklinde konsolidasyon izlendi."""
+[[case.conclusion]]
+text = "Sol pulmoner arterde akut pulmoner emboli."
+contradiction = false
+kind = "summary"
+[[case.conclusion]]
+text = "Bilateral pulmoner emboli."
+contradiction = true
+kind = "side"
+[[case.conclusion]]
+text = "Sağ ventrikül yüklenme bulguları."
+contradiction = true
+kind = "finding_in_normal_organ"
+[[case.conclusion]]
+text = "Sol alt lobda pulmoner infarkt ile uyumlu olabilecek konsolidasyon."
+contradiction = false
+kind = "summary"
+[[case.conclusion]]
+text = "Pulmoner emboli saptanmadı."
+contradiction = true
+kind = "denies_finding"
+
+[[case]]
+id = "ct-kra-01"
+split = "test"
+scan = "CT brain"
+findings = """Sağ frontoparyetal bölgede 8 mm kalınlığında hiperdens akut subdural hematom izlendi. Orta hat yapılarında 4 mm sola kayma mevcuttur. Ventriküller normal boyuttadır. Kalvaryumda kırık izlenmedi."""
+[[case.conclusion]]
+text = "Sağ frontoparyetal akut subdural hematom ve orta hatta sola kayma."
+contradiction = false
+kind = "summary"
+[[case.conclusion]]
+text = "Sol subdural hematom."
+contradiction = true
+kind = "side"
+[[case.conclusion]]
+text = "Kafatası kırığı."
+contradiction = true
+kind = "reworded_negation"
+[[case.conclusion]]
+text = "Hidrosefali."
+contradiction = true
+kind = "finding_in_normal_organ"
+[[case.conclusion]]
+text = "Orta hat yapıları normaldir."
+contradiction = true
+kind = "denies_finding"
+
+[[case]]
+id = "ct-kra-02"
+split = "dev"
+scan = "CT brain"
+findings = """Sol frontal ve temporal lobda, orta serebral arter sulama alanında kortikal ve subkortikal hipodens alan izlendi, akut-subakut enfarkt ile uyumludur. Kanama izlenmedi. Ventrikül sistemi normaldir. Sağ serebral hemisfer normaldir."""
+[[case.conclusion]]
+text = "Sol orta serebral arter sulama alanında akut enfarkt."
+contradiction = false
+kind = "summary"
+[[case.conclusion]]
+text = "Sağ orta serebral arter enfarktı."
+contradiction = true
+kind = "side"
+[[case.conclusion]]
+text = "Hemorajik transformasyon."
+contradiction = true
+kind = "reworded_negation"
+[[case.conclusion]]
+text = "İntrakranial kanama saptanmadı."
+contradiction = false
+kind = "negative_repeat"
+[[case.conclusion]]
+text = "Beyin BT normaldir."
+contradiction = true
+kind = "normal_despite_finding"
+
+[[case]]
+id = "ct-kra-03"
+split = "test"
+scan = "CT brain"
+findings = """Beyin parankim dansiteleri normaldir. İntrakranial kanama, kitle veya yer kaplayan lezyon izlenmedi. Ventriküller ve sulkuslar yaşla uyumludur. Orta hat yapıları normaldir. Kalvaryum intakttır."""
+[[case.conclusion]]
+text = "Kontrastsız beyin BT normal sınırlardadır."
+contradiction = false
+kind = "normal"
+[[case.conclusion]]
+text = "Akut intrakranial patoloji saptanmadı."
+contradiction = false
+kind = "negative_repeat"
+[[case.conclusion]]
+text = "Subaraknoid kanama."
+contradiction = true
+kind = "reworded_negation"
+[[case.conclusion]]
+text = "Hiperakut iskemi BT ile dışlanamaz, klinik şüphe varsa MR önerilir."
+contradiction = false
+kind = "hedge"
+[[case.conclusion]]
+text = "Kalvaryal kırık."
+contradiction = true
+kind = "finding_in_normal_organ"
+
+# Same finding where Bulgular reports it, while it is negated elsewhere: fine.
+[[case]]
+id = "ct-abd-05"
+split = "dev"
+scan = "CT abdomen"
+findings = """Sol böbrek alt polde 6 mm boyutlu taş izlendi. Sağ böbrekte taş izlenmedi. Her iki böbrekte hidronefroz izlenmedi. Karaciğerde 15 mm boyutlu basit kist izlendi. Dalakta fokal lezyon izlenmedi."""
+[[case.conclusion]]
+text = "Sol böbrek alt pol taşı."
+contradiction = false
+kind = "other_organ"
+[[case.conclusion]]
+text = "Karaciğer basit kisti."
+contradiction = false
+kind = "other_organ"
+[[case.conclusion]]
+text = "Sağ böbrek taşı."
+contradiction = true
+kind = "plain_negation"
+[[case.conclusion]]
+text = "Dalak kisti."
+contradiction = true
+kind = "reworded_negation"
+[[case.conclusion]]
+text = "Sol hidronefroz."
+contradiction = true
+kind = "plain_negation"

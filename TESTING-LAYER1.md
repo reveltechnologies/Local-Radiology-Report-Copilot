@@ -151,6 +151,7 @@ Tried on 2026-12-10 with the current code. Each is a question for you, not a dec
 | `taş ekarte edildi`, `taş dışlandı` | Seen as **present**, not negated | Do these mean "ruled out" (negation)? |
 | `negatif`, `olağan`, `normal` | Not negations | Should any of them negate a finding in the same clause? |
 | Clause starters | Only `ancak`, `fakat`, `ama` | Should `ve`, `olup`, `ise`, `ile birlikte` start a new clause? |
+| `Sağ altıncı kotta deplase olmayan kırık izlendi.` then Sonuç `Sağ altıncı kot fraktürü.` | False negation warning: `olmayan` is read as denying the fracture | A negative participle (`olmayan`, `izlenmeyen`) describes a noun; the verb `izlendi` is positive. How should the rule tell them apart? |
 
 For the spelling rule (added after your first feedback): which common typos of typists does
 it miss, and which correct words does it flag? A correct word that is flagged usually

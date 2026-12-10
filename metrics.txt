@@ -159,3 +159,37 @@ Other rules                    unchanged (same numbers as before)
 Caution: the typos are made by swapping two letters, the easiest kind to find. The
 word lists are a draft written by Claude. Real typos from typists are needed to
 measure this properly.
+
+On new text the word lists had not seen (the Layer 2 cases below, 37 short reports),
+the spelling rule first flagged 6 correct words (kalınlaşmış, kontrakte, endometrial,
+incelme, hemitoraks, periferinde). They are fixed now, but expect the same on real
+reports until the lists grow.
+
+
+9. UPDATE (2026-12-10): LAYER 2 (AI CHECK) ON LABELED CASES
+------------------------------------------------------------
+
+New test: 37 synthetic reports, each with about 5 possible conclusion sentences
+labeled "contradiction" or "fine" (188 sentences, python -m eval.cases). Half
+("dev") was used to improve the prompt, the other half ("test") was run once at the
+end. Same model as before: Qwen3.5-2B, on the laptop CPU.
+
+Test half, 86 sentences:      Original prompt   New prompt
+Contradictions caught          60%               78%
+Fine sentences flagged         14%               11%
+Warnings that were right       86%               91%
+Seconds per sentence           4.2               5.0
+
+The rules (Layer 1) catch only 2% of these contradictions: they are the kind the
+rules cannot see (other words, medical terms, "normal" despite a finding).
+
+On the dev half: original 42% caught / 15% false, new prompt 84% / 12%. A third
+version (the model copies the findings phrase before deciding) gave fewer false
+flags (5%) but caught only 60%, so it was dropped.
+
+Caution: the cases and labels were written by Claude, the same author as the
+prompt, and no radiologist has checked them. Expect lower numbers on real reports.
+
+Found on the way: a Layer 1 false warning. "deplase olmayan kırık izlendi"
+(non-displaced fracture seen) is read as a negated fracture. Added to
+TESTING-LAYER1.md for Yigit.

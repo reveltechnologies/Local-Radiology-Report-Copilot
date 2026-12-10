@@ -82,6 +82,8 @@ def test_the_linter_does_not_change_the_report() -> None:
         "Hasta kontrol amaçlı başvurdu.",
         # Real words one letter away from a short term (mesane, medial, bursa, batın).
         "Lezyonun mesafesi median hatta ölçüldü, burada bakın.",
+        # Verb forms of -ma/-me terms (kalınlaşma, kontrastlanma, bombeleşme).
+        "Duvarı kalınlaşmış, lezyon kontrastlanmıştır, disk bombeleşmiştir.",
     ],
 )
 def test_correct_text_is_not_flagged(bulgular: str) -> None:
