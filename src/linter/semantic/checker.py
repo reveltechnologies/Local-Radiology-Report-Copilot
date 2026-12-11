@@ -27,6 +27,9 @@ from linter.semantic.quotes import find_quote
 RULE_ID = "semantic_contradiction"
 SEVERITY = "warning"  # a model's opinion, not a rule: never "error"
 MESSAGE = "Bu ifade Bulgular bölümüyle çelişiyor olabilir (yapay zekâ kontrolü, lütfen doğrulayın)."
+# A short synthetic question for the warm-up; only the instructions before it are kept.
+_WARM_UP_FINDINGS = "Karaciğer boyutu normaldir."
+_WARM_UP_SENTENCE = "Normal."
 
 
 class ConstrainedModel(Protocol):
@@ -54,6 +57,7 @@ class Stats:
     discarded: int = 0  # contradictions dropped because a quote was not in the report
     failed: int = 0  # sentences without a usable answer (model error or cut-off output)
     seconds: list[float] = field(default_factory=list)  # per model call
+    warm_up_seconds: float | None = None
 
 
 class SemanticChecker:
@@ -63,6 +67,29 @@ class SemanticChecker:
         self.cache_size = cache_size
         self.stats = Stats()
         self._cache: OrderedDict[tuple[str, str], Answer | None] = OrderedDict()
+
+    def warm_up(self, should_stop: Callable[[], bool] | None = None) -> None:
+        """Read the instructions now, so the first check does not wait for them.
+
+        Every prompt starts with the same instructions and examples, which take most of
+        the first check (about 20 s on a laptop CPU). The model keeps its state after
+        reading them, so later checks skip them. Call this once after loading, in the
+        background, on the same worker that runs the checks: the model is not
+        thread-safe. It never raises; if it fails, the first check simply takes longer.
+        """
+        started = time.perf_counter()
+        try:
+            self.model.complete_constrained(
+                build_prompt(_WARM_UP_FINDINGS, _WARM_UP_SENTENCE),
+                grammar=GRAMMAR,
+                max_tokens=1,
+                should_stop=should_stop,
+                prefixes=prompt_prefixes(_WARM_UP_FINDINGS)[:1],  # the instructions only
+            )
+        except Exception:  # never log the text
+            pass
+        finally:
+            self.stats.warm_up_seconds = time.perf_counter() - started
 
     def check(
         self,

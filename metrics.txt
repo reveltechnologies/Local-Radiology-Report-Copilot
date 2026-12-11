@@ -208,6 +208,7 @@ Error check of a whole report         3 ms typical
 Memory without AI                     70 MB
 AI suggestion                         about 0.4 s typical, 0.8 s slowest 5%
 AI check (Layer 2), first report      about 30 s (reads its instructions once)
+                                      now about 8 s: see the update below
 AI check, each later report           about 8-11 s
 Memory with both AI models            2.3 GB
 
@@ -215,3 +216,10 @@ New: tests/test_privacy.py fails if the code could send anything over the
 network, print, log or write files, and checks that running everything on
 synthetic reports prints nothing. With the real model, it also checks that the
 model connects nowhere and prints no report text. Passed.
+
+Update (same day): the AI check now reads its instructions in the background
+when the program starts (26 s, while the user starts typing).
+
+                         First AI check after starting
+Before                   31.7 s
+Now                       7.7 s  (8.9 s through the test page)

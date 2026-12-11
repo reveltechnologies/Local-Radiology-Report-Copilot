@@ -271,10 +271,19 @@ words what Bulgular denies (`Safra kesesinde taş saptanmadı.` vs `Kolelitiazis
 import linter
 from linter.semantic import load_checker
 
-linter.configure_semantic(load_checker())                 # loads models/qwen3.5-2b-q4_k_m.gguf
+checker = load_checker()                                  # loads models/qwen3.5-2b-q4_k_m.gguf
+checker.warm_up()                                         # at startup, in the background
+linter.configure_semantic(checker)
 issues = linter.semantic_check(report, context)           # when a sentence is finished
 issues = linter.semantic_check(report, context, final=True)  # when the report is finalized
 ```
+
+`warm_up()` makes the model read the fixed instructions and examples, which every
+question starts with, and keeps that state. Without it, the first check after loading
+takes about 30 s on a laptop CPU; with it, about 8 s, like every later report. It takes
+about 26 s itself, so run it in the background at startup, on the same worker that runs
+the checks (the model is not thread-safe), before the user can ask for a check. It never
+raises, and `should_stop` cancels it.
 
 - Model: Qwen3.5-2B, the instruct version (Apache-2.0), not the Base model used for
   autocomplete. Same install steps as below; the file and checksum are in `models.toml`.
@@ -312,6 +321,9 @@ double-click. It is meant for colleagues who test the Turkish rules; their guide
 
 - Needs only Python 3.11+. Without the models, templates, history and Layer 1 work, and
   the two model features are greyed out.
+- When the Layer 2 model is installed, the playground loads it and runs its warm-up in the
+  background as it starts (about 1.2 GB of memory and 26 s of CPU). A check started before
+  that is done waits for it.
 - Ghost text with Tab to accept and Esc to dismiss: one word at a time by default, the
   rest of the sentence after switching "Öneri" to "Cümlenin devamı". After accepting a
   sentence, the first `___` is selected and Tab jumps to the next one. Layer 1 flags update on every keystroke;
@@ -482,7 +494,8 @@ On the development laptop (i7-1255U, 12 threads, 16 GB):
 | Memory without models | 70 MB |
 | Autocomplete model (Qwen3.5-2B-Base): load, warm-up | 1.5 s, 4–6 s; +1.3 GB |
 | Model suggestion | 350–410 ms median, 740–850 ms p95 (after the 250 ms pause) |
-| Layer 2 (Qwen3.5-2B): first report after loading | about 30 s (reads the instructions once) |
+| Layer 2 (Qwen3.5-2B): warm-up, in the background at startup | about 26 s |
+| Layer 2: first report after the warm-up (without it: about 30 s) | about 8 s |
 | Layer 2: then a whole report, checked once at the end | 8–11 s median; 1.5 s median per Sonuç sentence |
 | Peak memory with both models | 2.3 GB |
 

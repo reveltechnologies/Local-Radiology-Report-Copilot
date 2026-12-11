@@ -29,6 +29,8 @@ def main() -> None:
         service.close()
         parser.exit(1, f"Port {args.port} is in use. Try: python -m playground --port {args.port + 1}\n")
 
+    if service.setup()["semantic"]["installed"]:
+        service.preload_semantic()  # the first Layer 2 check then takes seconds, not half a minute
     url = f"http://127.0.0.1:{server.server_address[1]}/" + ("#en" if args.lang == "en" else "")
     print(f"Playground: {url}  (this computer only; Ctrl+C to stop)", flush=True)
     if usage_file is not None:

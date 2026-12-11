@@ -79,7 +79,11 @@ def test_completion_model_section() -> None:
 def test_semantic_section() -> None:
     lines = benchmark.semantic_model(lambda: SemanticChecker(FakeConstrained()), "fake", reports=2)
     assert any("per conclusion sentence" in line for line in lines)
-    assert any("First report after loading" in line for line in lines)
+    assert any("Warm-up" in line for line in lines)
+    assert any("First report after the warm-up" in line for line in lines)
+    cold = benchmark.semantic_model(lambda: SemanticChecker(FakeConstrained()), "fake", reports=1, warm_up=False)
+    assert not any("Warm-up" in line for line in cold)
+    assert any("First report without a warm-up" in line for line in cold)
     assert any("whole report" in line and "(2 reports)" in line for line in lines)
     assert _leaked(lines) == []
 

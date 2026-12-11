@@ -91,6 +91,7 @@ class Playground:
         self._checker: SemanticChecker | None = None
         self._checker_lock = threading.Lock()  # one check at a time
         self._check_id = 0
+        self._closed = False
         self._usage_file = usage_file
         self._usage = _load_usage(usage_file)
         self._session = self._usage.start_report()
@@ -103,7 +104,29 @@ class Playground:
         self._thread = threading.Thread(target=self._loop.run_forever, name="scheduler", daemon=True)
         self._thread.start()
 
+    def preload_semantic(self) -> threading.Thread:
+        """Load the Layer 2 model and read its instructions in the background.
+
+        The first check then takes seconds instead of half a minute. A check asked for
+        meanwhile waits for it to finish. Failures are left for that check to report.
+        """
+        thread = threading.Thread(target=self._preload_semantic, name="layer2-warm-up", daemon=True)
+        thread.start()
+        return thread
+
+    def _preload_semantic(self) -> None:
+        with self._checker_lock:
+            if self._closed:
+                return
+            try:
+                if self._checker is None:
+                    self._checker = self._load_semantic()
+            except Exception:  # missing model or package: the first check says so
+                return
+            self._checker.warm_up(should_stop=lambda: self._closed)
+
     def close(self) -> None:
+        self._closed = True
         self._save_usage()
         self.cancel_semantic()
         self._scheduler.close()

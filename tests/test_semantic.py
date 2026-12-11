@@ -153,6 +153,43 @@ def test_checker_passes_the_prefixes_to_the_model() -> None:
         assert all(prompt.startswith(p) for p in kwargs["prefixes"])
 
 
+# --- warm-up ----------------------------------------------------------------------
+
+def test_warm_up_reads_only_the_shared_instructions() -> None:
+    model = FakeModel()
+    c = checker(model)
+    c.warm_up()
+    (prompt,), (kwargs,) = model.prompts, model.kwargs
+    instructions = prompt_prefixes("x")[0]
+    assert kwargs["prefixes"] == (instructions,)  # no snapshot spent on the dummy findings
+    assert prompt.startswith(instructions)
+    assert kwargs["grammar"] == GRAMMAR and kwargs["max_tokens"] == 1
+    assert c.stats.calls == 0 and c.stats.warm_up_seconds is not None
+    c.check(REPORT, CTX)  # nothing from the warm-up is cached as an answer
+    assert c.stats.calls == 2 and c.stats.cache_hits == 0
+
+
+def test_warm_up_never_raises_and_can_be_stopped() -> None:
+    class Broken(FakeModel):
+        def complete_constrained(self, prompt, **kwargs):
+            raise RuntimeError(prompt)
+
+    checker(Broken()).warm_up()  # no exception
+
+    seen = {}
+
+    class Recording(FakeModel):
+        def complete_constrained(self, prompt, *, should_stop=None, **kwargs):
+            seen["should_stop"] = should_stop
+            return NO
+
+    def stop() -> bool:
+        return False
+
+    checker(Recording()).warm_up(should_stop=stop)
+    assert seen["should_stop"] is stop  # the model polls it while reading
+
+
 # --- checker --------------------------------------------------------------------
 
 def test_flags_a_contradicting_sonuc_sentence() -> None:

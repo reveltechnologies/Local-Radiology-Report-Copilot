@@ -230,6 +230,37 @@ def test_semantic_check_says_when_there_was_nothing_to_check(serve) -> None:
     assert data == {"issues": [], "checked": 0, "failed": 0, "cancelled": False}
 
 
+def test_layer2_is_loaded_and_warmed_up_in_the_background() -> None:
+    judge = SemanticChecker(FakeJudge())
+    service = Playground(load_semantic=lambda: judge)
+    try:
+        service.preload_semantic().join(timeout=10)
+        assert judge.stats.warm_up_seconds is not None and judge.stats.calls == 0
+        result = service.semantic(SAMPLES[1].text, ReportContext(**CTX))
+        assert result["issues"] and judge.stats.calls > 0
+    finally:
+        service.close()
+
+
+def test_a_failed_preload_is_reported_by_the_first_check(serve) -> None:
+    service = Playground(load_semantic=missing)
+    try:
+        service.preload_semantic().join(timeout=10)  # no exception in the background
+        with pytest.raises(ModelUnavailable):
+            service.semantic(SAMPLES[1].text, ReportContext(**CTX))
+    finally:
+        service.close()
+
+
+def test_no_preload_after_closing() -> None:
+    def forbidden():
+        raise AssertionError("loaded after closing")
+
+    service = Playground(load_semantic=forbidden)
+    service.close()
+    service.preload_semantic().join(timeout=10)
+
+
 def test_semantic_failures_are_not_reported_as_all_clear(serve) -> None:
     client = serve(load_semantic=lambda: SemanticChecker(BrokenJudge()))
     _, data = client.post("/api/semantic", {"text": SAMPLES[1].text, "context": CTX})

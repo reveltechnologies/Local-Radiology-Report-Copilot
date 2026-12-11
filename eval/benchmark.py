@@ -208,7 +208,9 @@ def completion_model(load: Callable[[], CompletionModel], name: str, calls: int)
 
 # --- Layer 2 ------------------------------------------------------------------------------
 
-def semantic_model(load: Callable[[], SemanticChecker], name: str, reports: int) -> list[str]:
+def semantic_model(
+    load: Callable[[], SemanticChecker], name: str, reports: int, *, warm_up: bool = True
+) -> list[str]:
     lines = [f"Layer 2 check ({name})"]
     before = current_rss_mb()
     started = time.perf_counter()
@@ -218,6 +220,10 @@ def semantic_model(load: Callable[[], SemanticChecker], name: str, reports: int)
         return lines + [f"  Not available: {e}"]
     lines.append(f"  Loaded in {time.perf_counter() - started:.1f} s, "
                  f"memory +{current_rss_mb() - before:,.0f} MB")
+    if warm_up:
+        checker.warm_up()
+        lines.append(f"  Warm-up (reads the instructions once, in the background at startup): "
+                     f"{checker.stats.warm_up_seconds:.1f} s")
 
     per_report = []
     first_calls = 0
@@ -227,8 +233,8 @@ def semantic_model(load: Callable[[], SemanticChecker], name: str, reports: int)
         per_report.append(time.perf_counter() - started)
         if number == 0:
             first_calls = len(checker.stats.seconds)
-    # The first report also reads the instructions and examples once (kept afterwards).
-    lines.append(f"  First report after loading (reads the instructions once): {per_report[0]:.1f} s")
+    first = "after the warm-up" if warm_up else "without a warm-up (reads the instructions too)"
+    lines.append(f"  First report {first}: {per_report[0]:.1f} s")
     sentences = checker.stats.seconds[first_calls:]
     lines.append(f"  Then per conclusion sentence ({len(sentences)} model calls): {_s(sentences)}")
     lines.append(f"  Then whole report, checked once at the end ({len(per_report) - 1} reports): "
@@ -252,6 +258,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     parser.add_argument("--test-reports", type=int, default=30, help="reports typed for timing, after a first one")
     parser.add_argument("--model-calls", type=int, default=30, help="autocomplete model calls")
     parser.add_argument("--semantic-reports", type=int, default=3, help="Layer 2 reports timed after the first")
+    parser.add_argument("--no-warm-up", action="store_true", help="time Layer 2 without its warm-up")
     args = parser.parse_args(argv)
 
     started = time.perf_counter()
@@ -264,7 +271,8 @@ def main(argv: Sequence[str] | None = None) -> None:
             lambda: load_model(args.model, n_threads=args.threads), args.model, args.model_calls))
     if args.semantic:
         steps.append(lambda: semantic_model(
-            lambda: load_checker(args.semantic, n_threads=args.threads), args.semantic, args.semantic_reports))
+            lambda: load_checker(args.semantic, n_threads=args.threads), args.semantic, args.semantic_reports,
+            warm_up=not args.no_warm_up))
     for step in steps:
         print("\n".join(step()) + "\n", flush=True)
     print(f"Peak memory of this run: {_mb(peak_rss_mb())} (all parts loaded together)")
