@@ -48,6 +48,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Spelling rule (`spelling`, severity info): flags words that are almost a known term and names the probable spelling. Word lists in `core/terms.txt` (medical terms, draft) and `core/common_words.txt` (everyday report words, never offered as corrections).
 - `misspell` error type in the Layer 1 evaluation; `python -m eval.prompts --mode word|sentence`.
 - `python -m eval.cases` and `eval/layer2_cases.toml`: 188 labeled synthetic Sonuç sentences for measuring Layer 2, split into dev and test halves, compared with Layer 1.
+- Privacy tests (`tests/test_privacy.py`): the code in `src/` may not import a network library, print, log, warn or write files; and the linter, autocomplete and Layer 2 run over synthetic reports with the network blocked and every output captured, which must stay empty. An opt-in test (`RUN_MODEL_TESTS=1`) checks that the real model makes no connection and prints no report text.
+- `python -m eval.benchmark [--model] [--semantic]`: speed and memory on the current computer (suggestions, Layer 1, the autocomplete model, Layer 2, peak memory), numbers only, for checking a target laptop.
 
 ### Changed
 - Templates never add a negation on its own after a finding the user typed, or about something the user already described in their own words.

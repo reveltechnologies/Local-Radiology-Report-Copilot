@@ -410,6 +410,36 @@ measure accuracy on real reports. Measurement recall is low by design: the place
 limits are wide, so a lesion of 25 mm written as 25 cm still looks plausible. Only the
 spleen, which has its own limit, is caught.
 
+### Speed and memory on a target computer (`python -m eval.benchmark`)
+
+```bash
+python -m eval.benchmark                      # rules and autocomplete, no model needed (seconds)
+python -m eval.benchmark --model --semantic   # plus both models (about 1.5 minutes)
+python -m eval.benchmark --model bilge-1b-base --threads 4   # another model, fewer threads
+```
+
+Run it on the laptop you want to check and send back the output: it prints the computer
+(cores, RAM, the CPU features llama.cpp uses) and numbers only, never report text.
+Everything runs on synthetic reports. The only fixed target is the phase 2 one: a
+suggestion without the model under 20 ms at p95, with 10,000 sentences in the history.
+
+On the development laptop (i7-1255U, 12 threads, 16 GB):
+
+| | Result |
+| --- | --- |
+| Suggestion without the model, word / sentence mode | 0.3 ms median, 0.7 / 0.6 ms p95 (target 20 ms) |
+| Layer 1 check of a whole report | 3 ms median, 5 ms p95 |
+| Memory without models | 70 MB |
+| Autocomplete model (Qwen3.5-2B-Base): load, warm-up | 1.5 s, 4–6 s; +1.3 GB |
+| Model suggestion | 350–410 ms median, 740–850 ms p95 (after the 250 ms pause) |
+| Layer 2 (Qwen3.5-2B): first report after loading | about 30 s (reads the instructions once) |
+| Layer 2: then a whole report, checked once at the end | 8–11 s median; 1.5 s median per Sonuç sentence |
+| Peak memory with both models | 2.3 GB |
+
+The first word-mode suggestion builds the word lists once (about 150 ms). A
+slower laptop is likely to be fine for the rules and the lists, but the model numbers
+scale with the CPU: check them there before turning the model on.
+
 ## Development
 
 Requires Python 3.11+. From the repository root:
@@ -421,3 +451,13 @@ python -m pytest
 
 Tests live in `tests/`; synthetic fixtures in `tests/fixtures/`. Real data goes only in
 the gitignored `data/` folder.
+
+`tests/test_privacy.py` enforces the privacy rules. Code in `src/` may not import a
+network library (socket, urllib, requests, huggingface_hub, ...), call `print`, use
+`logging` or `warnings`, touch `sys.stdout`/`sys.stderr` or open files for writing. At
+runtime, the linter, autocomplete and Layer 2 (with stand-in models, including ones that
+fail) run with the network blocked, and nothing may be printed, logged or warned. If a
+change really needs one of these, change the test on purpose, so the decision shows in
+review. With `RUN_MODEL_TESTS=1` it also runs the real autocomplete model and checks that
+it connects nowhere and prints no report text. The Python guard cannot see inside
+llama.cpp's C code; the model is only ever loaded from a local file.

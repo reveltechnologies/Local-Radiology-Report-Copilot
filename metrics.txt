@@ -193,3 +193,25 @@ prompt, and no radiologist has checked them. Expect lower numbers on real report
 Found on the way: a Layer 1 false warning. "deplase olmayan kırık izlendi"
 (non-displaced fracture seen) is read as a negated fracture. Added to
 TESTING-LAYER1.md for Yigit.
+
+
+10. UPDATE (2026-12-11): SPEED, MEMORY AND PRIVACY CHECKS
+---------------------------------------------------------
+
+New: python -m eval.benchmark --model --semantic measures speed and memory on
+any computer, on synthetic reports, and prints numbers only. On the development
+laptop (i7-1255U, 16 GB):
+
+Suggestion from the lists (no AI)     0.3 ms typical, 0.7 ms slowest 5%
+                                      (target: under 20 ms)
+Error check of a whole report         3 ms typical
+Memory without AI                     70 MB
+AI suggestion                         about 0.4 s typical, 0.8 s slowest 5%
+AI check (Layer 2), first report      about 30 s (reads its instructions once)
+AI check, each later report           about 8-11 s
+Memory with both AI models            2.3 GB
+
+New: tests/test_privacy.py fails if the code could send anything over the
+network, print, log or write files, and checks that running everything on
+synthetic reports prints nothing. With the real model, it also checks that the
+model connects nowhere and prints no report text. Passed.
