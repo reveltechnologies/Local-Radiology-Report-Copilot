@@ -53,7 +53,7 @@ source = "https://bilge.gov.tr/en/acik-modellerimiz/"
 file = "bilge-1b-base-q4_k_m.gguf"
 license = "Bilge Community License (Apache-2.0 with extra terms)"
 license_checked = false
-notes = "TÜBİTAK BİLGEM, Turkish-first, Llama architecture. Public release planned for 2026-12-11."
+notes = "TÜBİTAK BİLGEM, Turkish-first, Llama architecture. Not released yet: marked 'stay tuned' at the 2026-12-11 family launch. No GGUF offered; convert with llama.cpp. License adds a 'Built with Bilge' notice and naming terms for derived models."
 
 [[model]]
 id = "qwen3.5-0.8b-base"
