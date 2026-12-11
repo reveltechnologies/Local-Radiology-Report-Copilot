@@ -276,6 +276,54 @@ def test_report_text_is_never_printed(serve, capfd) -> None:
 
 # --- samples ----------------------------------------------------------------------
 
+# --- usage counts ------------------------------------------------------------------
+
+def test_usage_counts_are_saved_as_numbers_only(serve, tmp_path) -> None:
+    usage = tmp_path / "usage.json"
+    client = serve(usage_file=usage)
+    assert json.loads(client.request("GET", "/api/setup")[2])["usage"] is True
+
+    shown = suggest(client, "Bulgular:\nKaraciğer boyutu ")
+    assert client.post("/api/usage/accepted", {"source": shown["source"]}) == (200, {})
+    assert client.post("/api/usage/accepted", {"source": "Sağ böbrek"})[0] == 400
+
+    text = f"Bulgular:\nSağ böbrekte {SECRET} taş izlendi.\nSonuç:\nSol böbrekte taş.\n"
+    client.post("/api/lint", {"text": text, "context": CTX})
+    client.post("/api/lint", {"text": text + " ", "context": CTX})
+    assert client.post("/api/usage/finish", {"text": text, "context": CTX}) == (200, {})
+
+    saved = usage.read_text(encoding="utf-8")
+    assert SECRET not in saved and "taş" not in saved and "Sol" not in saved
+    data = json.loads(saved)
+    assert data["reports"] == 1
+    assert data["suggestions"]["word"][shown["source"]] == {"shown": 1, "accepted": 1}
+    assert data["issues"]["laterality"] == {"shown": 1, "fixed": 0, "dismissed": 0, "left": 1}
+
+
+def test_an_empty_report_is_not_counted(serve, tmp_path) -> None:
+    usage = tmp_path / "usage.json"
+    client = serve(usage_file=usage)
+    client.post("/api/lint", {"text": "  ", "context": CTX})
+    client.post("/api/usage/finish", {"text": "  ", "context": CTX})
+    assert json.loads(usage.read_text(encoding="utf-8"))["reports"] == 0
+
+
+def test_counts_carry_over_and_a_damaged_file_is_kept_aside(tmp_path) -> None:
+    usage = tmp_path / "usage.json"
+    first = Playground(usage_file=usage)
+    first.accepted("template")
+    first.close()
+    second = Playground(usage_file=usage)
+    assert second.usage().to_dict()["suggestions"]["word"]["template"]["accepted"] == 1
+    second.close()
+
+    usage.write_text("not json", encoding="utf-8")
+    third = Playground(usage_file=usage)
+    assert third.usage().to_dict()["reports"] == 0
+    assert (tmp_path / "usage.bad").read_text(encoding="utf-8") == "not json"
+    third.close()
+
+
 def test_samples_show_what_they_promise(serve) -> None:
     found = {}
     for sample in SAMPLES:

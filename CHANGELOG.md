@@ -50,6 +50,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `python -m eval.cases` and `eval/layer2_cases.toml`: 188 labeled synthetic Sonuç sentences for measuring Layer 2, split into dev and test halves, compared with Layer 1.
 - Privacy tests (`tests/test_privacy.py`): the code in `src/` may not import a network library, print, log, warn or write files; and the linter, autocomplete and Layer 2 run over synthetic reports with the network blocked and every output captured, which must stay empty. An opt-in test (`RUN_MODEL_TESTS=1`) checks that the real model makes no connection and prints no report text.
 - `python -m eval.benchmark [--model] [--semantic]`: speed and memory on the current computer (suggestions, Layer 1, the autocomplete model, Layer 2, peak memory), numbers only, for checking a target laptop.
+- Usage counts for a pilot (`core/usage.py`): suggestions shown and taken by mode and source, and for each rule whether its warnings were fixed, dismissed or left when the report was finished. Numbers only under fixed names; the module writes nothing, the host saves its JSON. The playground keeps them in `data/usage.json` (`--usage-file`, `--no-usage`); `python -m eval.usage` shows them and adds up files from several computers.
 
 ### Changed
 - Templates never add a negation on its own after a finding the user typed, or about something the user already described in their own words.

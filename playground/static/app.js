@@ -360,7 +360,8 @@ function insert(text) {
 }
 
 function accept() {
-  const { text, at } = ghost;
+  const { text, at, source } = ghost;
+  call("/api/usage/accepted", { source }).catch(() => {});
   editor.setSelectionRange(at, at);
   insert(text);
   const blank = text.indexOf(BLANK);
@@ -460,14 +461,29 @@ function loadSample(id) {
   dismiss();
   document.querySelector(".sheet").scrollTop = 0;
 }
-$("sample").addEventListener("change", () => {
+$("sample").addEventListener("change", async () => {
   const edited = editor.value.trim() && editor.value !== loaded;
   if (edited && !confirm(TEXTS[language()].replace)) {
     $("sample").value = samples.find((s) => s.text === loaded)?.id ?? "";
     return;
   }
+  await finishReport();
   loadSample($("sample").value);
 });
+
+// Usage counts (numbers only, kept on this computer): the report on screen is done, so
+// the server can count what happened to its warnings. keepalive lets it finish while
+// the page closes.
+function finishReport(keepalive = false) {
+  if (!editor.value.trim()) return Promise.resolve();
+  return fetch("/api/usage/finish", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text: editor.value, context: context() }),
+    keepalive,
+  }).catch(() => {});
+}
+window.addEventListener("pagehide", () => finishReport(true));
 
 $("language").addEventListener("click", () => {
   setLanguage(language() === "tr" ? "en" : "tr");

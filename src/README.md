@@ -62,6 +62,30 @@ linter/        rules/ (Layer 1), semantic/ (Layer 2)      (phase 3, 6)
 
 Types that carry report text keep it out of `repr()`, so it cannot leak into logs.
 
+- `usage`: counts for a pilot, numbers only. `UsageCounter` counts suggestions shown and
+  taken, by mode and source. For each warning it records what became of it: fixed (the
+  flagged text was changed), dismissed (the user ignored it) or left (still there when the
+  report was finished). The host saves `to_json()`; the module writes nothing.
+
+  For the editor, which should call these:
+
+  ```python
+  usage = UsageCounter.from_json(saved) if saved else UsageCounter()
+  usage.suggestion_shown(s.source, mode)       # ghost text appeared
+  usage.suggestion_accepted(s.source, mode)    # the user pressed Tab
+  session = usage.start_report()               # a report is opened
+  session.update(text, lint(text, ctx))        # after each Layer 1 check
+  session.update(text, flags, layer="ai")      # after a Layer 2 check
+  session.dismiss(text, issue)                 # the user ignored a warning
+  session.finish(text, lint(text, ctx))        # the report is signed or closed
+  save(usage.to_json())
+  ```
+
+  A Layer 1 warning counts only once a second check still shows it, so a flag on a
+  half-typed word is not counted. Within a report, warnings are told apart by a hash of
+  their rule and flagged text, held in memory only. Loading saved counts refuses anything
+  but known names with whole numbers.
+
 ### `autocomplete`
 
 ```python
@@ -294,9 +318,13 @@ double-click. It is meant for colleagues who test the Turkish rules; their guide
   Layer 2 runs from a button. History comes from generated synthetic reports.
 - Turkish by default, with an English switch for testers who do not read Turkish. The
   switch covers this page only: reports stay Turkish, and so do the linter's messages.
-- Only this computer can reach it. Nothing is saved, request logging is off, errors
-  print only their type, and the page loads nothing from outside. Use synthetic or
-  anonymized text only.
+- Only this computer can reach it. Request logging is off, errors print only their type,
+  and the page loads nothing from outside. Use synthetic or anonymized text only.
+- The only thing saved is the usage counts, numbers only, in `data/usage.json` (gitignored;
+  `--usage-file PATH` to change it, `--no-usage` to turn it off). A report counts as
+  finished when another sample is loaded or the page is closed or reloaded. The page has no
+  ignore button, so warnings there are only fixed or left. See the counts with
+  `python -m eval.usage`.
 - `playground/static/app.js` also shows one way for an editor to call the functions,
   with UTF-16 offsets converted in `playground/service.py`.
 
@@ -409,6 +437,28 @@ synthetic sentences. They guard against regressions and compare versions; they d
 measure accuracy on real reports. Measurement recall is low by design: the placeholder
 limits are wide, so a lesion of 25 mm written as 25 cm still looks plausible. Only the
 spleen, which has its own limit, is caught.
+
+### Usage counts from a pilot (`python -m eval.usage`)
+
+```bash
+python -m eval.usage                          # data/usage.json, written by the playground
+python -m eval.usage pc1/usage.json pc2/usage.json   # several computers added up
+```
+
+It prints the share of suggestions taken, by mode and source, and for each rule how many
+warnings were fixed, ignored or left, with warnings per report. The files hold numbers
+only, so they can be collected from pilot computers and shared. Example output:
+
+```
+Usage since 2026-12-11: 3 reports finished
+
+Suggestions (mode / source)      Shown   Taken   Rate
+word / template                      2       2   100%
+
+Warnings (rule)           Shown  Fixed  Ignored  Left  Per report
+laterality                    1      1        0     0        0.33
+negation                      1      0        0     1        0.33
+```
 
 ### Speed and memory on a target computer (`python -m eval.benchmark`)
 

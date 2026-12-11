@@ -20,6 +20,7 @@ from autocomplete.model import DEFAULT_MODELS_DIR, CompletionModel, ModelUnavail
 from autocomplete.scheduler import SuggestionScheduler
 from core.offsets import codepoint_to_utf16, utf16_to_codepoint
 from core.types import Issue, ReportContext
+from core.usage import UsageCounter
 from eval.generate import generate_reports
 from linter import Linter
 from linter.semantic import DEFAULT_MODEL as SEMANTIC_MODEL
@@ -29,6 +30,18 @@ from playground.samples import SAMPLES
 COMPLETION_MODEL = "qwen3.5-2b-base"
 HISTORY_REPORTS = 60  # synthetic reports that stand in for past reports
 EXAMPLE_REPORTS = 3
+USAGE_FILE = Path(__file__).resolve().parent.parent / "data" / "usage.json"  # gitignored
+
+
+def _load_usage(path: Path | None) -> UsageCounter:
+    """Counts saved earlier. A damaged file is kept aside as .bad, never overwritten."""
+    if path is None or not path.is_file():
+        return UsageCounter()
+    try:
+        return UsageCounter.from_json(path.read_text(encoding="utf-8"))
+    except ValueError:
+        path.replace(path.with_suffix(".bad"))
+        return UsageCounter()
 
 
 def _installed(model_id: str) -> bool:
@@ -61,8 +74,12 @@ class Playground:
         load_completion: Callable[[], CompletionModel] = lambda: load_model(COMPLETION_MODEL),
         load_semantic: Callable[[], SemanticChecker] = load_checker,
         rules_only: bool = False,
+        usage_file: Path | None = None,
     ):
-        """rules_only: no AI at all, for testing Layer 1 and the sentence list."""
+        """rules_only: no AI at all, for testing Layer 1 and the sentence list.
+
+        usage_file: where to keep the usage counts (numbers only); None keeps none.
+        """
         if rules_only:
             load_completion = load_semantic = _no_models
         self.rules_only = rules_only
@@ -74,14 +91,20 @@ class Playground:
         self._checker: SemanticChecker | None = None
         self._checker_lock = threading.Lock()  # one check at a time
         self._check_id = 0
+        self._usage_file = usage_file
+        self._usage = _load_usage(usage_file)
+        self._session = self._usage.start_report()
+        self._session_used = False  # the current report has had text
+        self._usage_lock = threading.Lock()
 
-        self._engine = Autocompleter(templates=load_templates(), history=_synthetic_history())
+        self._engine =Autocompleter(templates=load_templates(), history=_synthetic_history())
         self._scheduler = SuggestionScheduler(self._engine)
         self._loop = asyncio.new_event_loop()  # the scheduler is async, the server is threaded
         self._thread = threading.Thread(target=self._loop.run_forever, name="scheduler", daemon=True)
         self._thread.start()
 
     def close(self) -> None:
+        self._save_usage()
         self.cancel_semantic()
         self._scheduler.close()
         self._loop.call_soon_threadsafe(self._loop.stop)
@@ -97,6 +120,7 @@ class Playground:
                 "enabled": self._engine.model is not None,
             },
             "semantic": {"installed": not self.rules_only and _installed(SEMANTIC_MODEL)},
+            "usage": self._usage_file is not None,
         }
 
     def suggest(self, text: str, cursor: int, context: ReportContext) -> dict[str, Any]:
@@ -105,7 +129,44 @@ class Playground:
         suggestion = asyncio.run_coroutine_threadsafe(call, self._loop).result()
         if suggestion is None:
             return {"suggestion": None}
+        with self._usage_lock:
+            self._usage.suggestion_shown(suggestion.source, self._engine.mode)
         return {"suggestion": {"text": suggestion.text, "source": suggestion.source}}
+
+    def accepted(self, source: str) -> dict[str, Any]:
+        """The user took a suggestion from `source` (ValueError for an unknown source)."""
+        with self._usage_lock:
+            self._usage.suggestion_accepted(source, self._engine.mode)
+        return {}
+
+    def finish_report(self, text: str, context: ReportContext) -> dict[str, Any]:
+        """The report is done (another one is loaded, or the page closes): count its warnings."""
+        issues = self._linter.lint(text, context)
+        with self._usage_lock:
+            if self._session_used:
+                self._session.finish(text, issues)
+                self._session = self._usage.start_report()
+                self._session_used = False
+        self._save_usage()
+        return {}
+
+    def usage(self) -> UsageCounter:
+        return self._usage
+
+    def _track(self, text: str, issues: list[Issue], layer: str) -> None:
+        with self._usage_lock:
+            self._session.update(text, issues, layer=layer)
+            self._session_used |= bool(text.strip())
+
+    def _save_usage(self) -> None:
+        if self._usage_file is None:
+            return
+        with self._usage_lock:
+            content = self._usage.to_json()
+        self._usage_file.parent.mkdir(parents=True, exist_ok=True)
+        partial = self._usage_file.with_suffix(".tmp")
+        partial.write_text(content, encoding="utf-8")
+        partial.replace(self._usage_file)  # never leave a half-written file
 
     def set_mode(self, mode: str) -> dict[str, Any]:
         """Suggest one word ("word", for typists) or the rest of the sentence ("sentence")."""
@@ -127,7 +188,9 @@ class Playground:
         return {"enabled": enabled}
 
     def lint(self, text: str, context: ReportContext) -> dict[str, Any]:
-        return {"issues": _issues(text, self._linter.lint(text, context))}
+        issues = self._linter.lint(text, context)
+        self._track(text, issues, "rules")
+        return {"issues": _issues(text, issues)}
 
     def semantic(self, text: str, context: ReportContext) -> dict[str, Any]:
         """Layer 2 on the whole report. A newer check, or `cancel_semantic`, stops it.
@@ -142,6 +205,8 @@ class Playground:
             stats = self._checker.stats
             checked, failed = stats.calls + stats.cache_hits, stats.failed
             found = self._checker.check(text, context, final=True, should_stop=lambda: mine != self._check_id)
+            if mine == self._check_id:
+                self._track(text, found, "ai")
             return {
                 "issues": _issues(text, found),
                 "checked": stats.calls + stats.cache_hits - checked,

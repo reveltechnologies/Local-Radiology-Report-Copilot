@@ -148,6 +148,13 @@ class _Handler(BaseHTTPRequestHandler):
                     return _json(service.set_mode(_field(data, "mode", str)))
                 except ValueError:
                     raise _Refused(400, "unknown mode") from None
+            case "/api/usage/accepted":
+                try:
+                    return _json(service.accepted(_field(data, "source", str)))
+                except ValueError:
+                    raise _Refused(400, "unknown source") from None
+            case "/api/usage/finish":
+                return _json(service.finish_report(*_report_input(data)))
         raise _Refused(404, "not found")
 
     def _body(self) -> dict[str, Any]:
