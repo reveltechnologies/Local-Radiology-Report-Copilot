@@ -82,8 +82,12 @@ stale requests, about 15 tokens maximum.
 Models (candidates and license status in `src/autocomplete/models.toml`):
 - First choice: Qwen3.5-2B-Base (Apache-2.0). Keep it fine-tunable (LoRA on the official weights).
 - Challenger: Gemma 4 E2B (Apache 2.0).
-- Optional Turkish-first candidates: Kumru-2B-Base (VNGRS), Bilge-1B-base (TÜBİTAK,
-  release planned 2026-12-11).
+- Optional Turkish-first candidates: Kumru-2B-Base (VNGRS), Bilge-1B-base (TÜBİTAK).
+  Update (2026-12-11): the Bilge family launched, but Bilge-1B-base is still marked
+  "stay tuned", with no date. Bilge-9B-base is out but too large for weak hospital
+  laptops. No GGUF files are offered. The license (Bilge Community License) is
+  Apache-2.0 plus extra terms: a "Built with Bilge" notice, and derived models must
+  lead with our own name. Downloading needs a form with name and email.
 Compare them on acceptance on held-out text, latency and RAM. Check each license
 before use. Ask before downloading weights.
 
